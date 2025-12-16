@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/FrontEnd/">
+    <Project Path="Mango.Web/Mango.Web.csproj" Id="c4ba429b-5da7-4b9e-84a1-832f53573309" />
+  </Folder>
+  <Folder Name="/Gateaway/" />
+  <Folder Name="/Integration/" />
+  <Folder Name="/Services/">
+    <Project Path="Mango.Service.CouponAPI/Mango.Service.CouponAPI.csproj" Id="d7116c19-72b7-4d5f-99f4-22f558727c67" />
+  </Folder>
+</Solution>

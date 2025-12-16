@@ -1,0 +1,133 @@
+﻿using AutoMapper;
+using Mango.Service.CouponAPI.Data;
+using Mango.Service.CouponAPI.Models;
+using Mango.Service.CouponAPI.Models.DTO;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Mango.Service.CouponAPI.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class CouponController : ControllerBase
+    {
+        private readonly ApplicationDbContex _Db;
+        private readonly ResponsesDto _response;
+        private readonly IMapper _mapper;
+        public CouponController(ApplicationDbContex Db, IMapper mapper)
+        {
+            _Db = Db;
+            _response = new ResponsesDto();
+            _mapper = mapper;
+        }
+
+        /// <summary>
+        /// Method to get coupon by id in the API
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns>the retun should be Coupon or Null if the input/filter result is null/none</returns>
+        [HttpGet]
+        [Route("{id:int}")]
+        public ResponsesDto get(int id)
+        {
+            try
+            {
+                Coupon coupon = _Db.Coupons.First(c => c.CouponId == id);
+                _response.Result = _mapper.Map<CouponDto>(coupon);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+        }
+        /// <summary>
+        /// The get all coupons method in the API
+        /// </summary>
+        /// <returns>it Shoulde reeturn All the data Coupon table in the database</returns>
+        [HttpGet]
+        public ResponsesDto getAll()
+        {
+            try
+            {
+                IEnumerable<Coupon> CouponList = _Db.Coupons.ToList();
+                _response.Result = _mapper.Map<IEnumerable<CouponDto>>(CouponList);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+        }
+
+        [HttpGet]
+        [Route("GetCouponByCode/{code}")]
+        public ResponsesDto getByCode(string code)
+        {
+            try
+            {
+                Coupon coupon = _Db.Coupons.First(c => c.CouponCode.ToLower() == code.ToLower());
+                _response.Result = _mapper.Map<CouponDto>(coupon);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+        }
+
+        [HttpPost]
+        public ResponsesDto Post([FromBody] CouponDto couponDto)
+        {
+            try
+            {
+                Coupon newCoupon = _mapper.Map<Coupon>(couponDto);
+                _Db.Coupons.Add(newCoupon);
+                _Db.SaveChanges();
+                _response.Result = _mapper.Map<CouponDto>(newCoupon);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+        }
+        [HttpPut]
+        public ResponsesDto Put([FromBody] CouponDto couponDto)
+        {
+            try
+            {
+                Coupon coupon = _mapper.Map<Coupon>(couponDto);
+                _Db.Coupons.Update(coupon);
+                _Db.SaveChanges();
+                _response.Result = _mapper.Map<CouponDto>(coupon);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+        }
+        [HttpDelete]
+        public ResponsesDto Delete(int id)
+        {
+            try
+            {
+                Coupon coupon = _Db.Coupons.First(u => u.CouponId == id);
+                _Db.Coupons.Remove(coupon);
+                _Db.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+        }
+    }
+}
