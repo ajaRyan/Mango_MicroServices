@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Mango.Service.CouponAPI.Controllers
 {
-    [Route("api/[controller]")]
+    [Route("api/couponApi")]
     [ApiController]
     public class CouponController : ControllerBase
     {
@@ -26,7 +26,7 @@ namespace Mango.Service.CouponAPI.Controllers
         /// </summary>
         /// <param name="id"></param>
         /// <returns>the retun should be Coupon or Null if the input/filter result is null/none</returns>
-        [HttpGet]
+        [HttpGet(Name = "GetById")]
         [Route("{id:int}")]
         public ResponsesDto get(int id)
         {
@@ -113,7 +113,7 @@ namespace Mango.Service.CouponAPI.Controllers
             }
             return _response;
         }
-        [HttpDelete]
+        [HttpDelete(Name = "Delete")]
         public ResponsesDto Delete(int id)
         {
             try

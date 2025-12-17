@@ -1,7 +1,21 @@
+using Mango.Web.Services;
+using Mango.Web.Services.IServices;
+using Mango.Web.Utility;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+//Manual Add Services DI here
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddHttpClient();
+builder.Services.AddHttpClient<IBaseServices, BaseServices>();
+builder.Services.AddScoped<ICouponServices, CouponServeices>();
+SD.CouponAPIBase = builder.Configuration["ServiceUrls:CouponAPI"] ?? string.Empty;
+
+builder.Services.AddScoped<IBaseServices, BaseServices>();
+builder.Services.AddScoped<ICouponServices, CouponServeices>();
 
 var app = builder.Build();
 

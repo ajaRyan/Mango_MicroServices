@@ -11,11 +11,14 @@ builder.Services.AddControllers();
 
 ///Services Yang ditambahkan Secara manual
 builder.Services.AddSwaggerGen();
+
+//Configuring SQL Server Database
 builder.Services.AddDbContext<ApplicationDbContex>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
+//DI AutoMapper
 IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();
 builder.Services.AddSingleton(mapper);
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
