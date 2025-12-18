@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Mango.Service.CouponAPI.Migrations
 {
-    [DbContext(typeof(ApplicationDbContex))]
+    [DbContext(typeof(ApplicationDbContext))]
     [Migration("20251216064100_dataSeedForTheCouponsTable")]
     partial class dataSeedForTheCouponsTable
     {

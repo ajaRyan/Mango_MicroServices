@@ -5,10 +5,10 @@ using static Mango.Web.Utility.SD;
 
 namespace Mango.Web.Services
 {
-    public class CouponServeices : ICouponServices
+    public class CouponServices : ICouponServices
     {
         private readonly IBaseServices _baseServices;
-        public CouponServeices(IBaseServices baseServices)
+        public CouponServices(IBaseServices baseServices)
         {
             _baseServices = baseServices;
         }
@@ -18,7 +18,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.Post,
-                Url = CouponAPIBase + "api/couponApi",
+                Url = CouponAPIBase + "/api/couponApi",
                 Data = couponDto
             });
         }
@@ -28,7 +28,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.Delete,
-                Url = CouponAPIBase + "api/couponApi/Delete/" + id,
+                Url = CouponAPIBase + "/api/couponApi/" + id,
             });
         }
 
@@ -37,7 +37,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.Get,
-                Url = CouponAPIBase + "api/couponApi",
+                Url = CouponAPIBase + "/api/couponApi",
             });
         }
 
@@ -46,7 +46,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.Get,
-                Url = CouponAPIBase + "api/couponApi/GetCouponByCode/" + couponCode,
+                Url = CouponAPIBase + "/api/couponApi/GetCouponByCode/" + couponCode,
             });
         }
 
@@ -55,7 +55,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.Get,
-                Url = CouponAPIBase + "api/couponApi/GetById" + id,
+                Url = CouponAPIBase + "/api/couponApi/GetById/" + id,
             });
         }
 
@@ -64,7 +64,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.Put,
-                Url = CouponAPIBase + "api/couponApi",
+                Url = CouponAPIBase + "/api/couponApi",
                 Data = couponDto
             });
         }

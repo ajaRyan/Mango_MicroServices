@@ -2,7 +2,8 @@
   "profiles": {
     "http": {
       "commandName": "Project",
-      "launchUrl": "Swagger",
+      "launchUrl": "swagger",
+      "launchBrowser": true,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
@@ -11,7 +12,8 @@
     },
     "https": {
       "commandName": "Project",
-      "launchUrl": "Swagger",
+      "launchUrl": "swagger",
+      "launchBrowser": true,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
@@ -26,6 +28,7 @@
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
     }
+
   },
   "$schema": "https://json.schemastore.org/launchsettings.json",
   "iisSettings": {

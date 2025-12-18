@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Mango.Service.CouponAPI.Migrations
 {
-    [DbContext(typeof(ApplicationDbContex))]
+    [DbContext(typeof(ApplicationDbContext))]
     [Migration("20251216062532_creatingConnectionDbAndCreateMango_CouponDb")]
     partial class creatingConnectionDbAndCreateMango_CouponDb
     {

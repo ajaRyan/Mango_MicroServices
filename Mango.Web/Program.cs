@@ -11,11 +11,11 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient<IBaseServices, BaseServices>();
-builder.Services.AddScoped<ICouponServices, CouponServeices>();
-SD.CouponAPIBase = builder.Configuration["ServiceUrls:CouponAPI"] ?? string.Empty;
+builder.Services.AddScoped<ICouponServices, CouponServices>();
+SD.CouponAPIBase = builder.Configuration["ServiceUrl:CouponApi"];
 
 builder.Services.AddScoped<IBaseServices, BaseServices>();
-builder.Services.AddScoped<ICouponServices, CouponServeices>();
+builder.Services.AddScoped<ICouponServices, CouponServices>();
 
 var app = builder.Build();
 
