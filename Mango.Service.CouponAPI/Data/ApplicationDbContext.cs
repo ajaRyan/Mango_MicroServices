@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Mango.Service.CouponAPI.Data
 {
-    public class ApplicationDbContex : DbContext
+    public class ApplicationDbContext : DbContext
     {
-        public ApplicationDbContex(DbContextOptions<ApplicationDbContex> options) : base(options)
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
 
         }

@@ -13,10 +13,12 @@ builder.Services.AddControllers();
 builder.Services.AddSwaggerGen();
 
 //Configuring SQL Server Database
-builder.Services.AddDbContext<ApplicationDbContex>(options =>
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
+
+
 
 //DI AutoMapper
 IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();
@@ -43,7 +45,7 @@ app.Run();
 void applyMigrations()
 {
     using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContex>();
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     if(dbContext.Database.GetPendingMigrations().Count() > 0)
     {
         dbContext.Database.Migrate();

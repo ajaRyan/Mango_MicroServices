@@ -11,10 +11,10 @@ namespace Mango.Service.CouponAPI.Controllers
     [ApiController]
     public class CouponController : ControllerBase
     {
-        private readonly ApplicationDbContex _Db;
+        private readonly ApplicationDbContext _Db;
         private readonly ResponsesDto _response;
         private readonly IMapper _mapper;
-        public CouponController(ApplicationDbContex Db, IMapper mapper)
+        public CouponController(ApplicationDbContext Db, IMapper mapper)
         {
             _Db = Db;
             _response = new ResponsesDto();
@@ -26,9 +26,8 @@ namespace Mango.Service.CouponAPI.Controllers
         /// </summary>
         /// <param name="id"></param>
         /// <returns>the retun should be Coupon or Null if the input/filter result is null/none</returns>
-        [HttpGet(Name = "GetById")]
-        [Route("{id:int}")]
-        public ResponsesDto get(int id)
+        [HttpGet("GetById/{id:int}")]
+        public ResponsesDto Get(int id)
         {
             try
             {
@@ -47,7 +46,7 @@ namespace Mango.Service.CouponAPI.Controllers
         /// </summary>
         /// <returns>it Shoulde reeturn All the data Coupon table in the database</returns>
         [HttpGet]
-        public ResponsesDto getAll()
+        public ResponsesDto GetAll()
         {
             try
             {
@@ -64,7 +63,7 @@ namespace Mango.Service.CouponAPI.Controllers
 
         [HttpGet]
         [Route("GetCouponByCode/{code}")]
-        public ResponsesDto getByCode(string code)
+        public ResponsesDto GetByCode(string code)
         {
             try
             {
@@ -113,7 +112,10 @@ namespace Mango.Service.CouponAPI.Controllers
             }
             return _response;
         }
-        [HttpDelete(Name = "Delete")]
+        //[HttpDelete("Delete/{id:int}")]
+        //[Route("{id:int}")]
+        [HttpDelete]
+        [Route("{id:int}")]
         public ResponsesDto Delete(int id)
         {
             try

@@ -24,6 +24,7 @@ namespace Mango.Web.Services
         public BaseServices(IHttpClientFactory httpClientFactory)
         {
             _httpClientFactory = httpClientFactory;
+
         }
 
         /// <summary>
@@ -53,6 +54,7 @@ namespace Mango.Web.Services
                 {
                     //Lakukan serialisasi data ke JSON dan masukkan ke content request
                     message.Content = new StringContent(JsonConvert.SerializeObject(requestDto.Data), Encoding.UTF8, "application/json");
+                    
                 }
 
                 // Membuat Response Message, Response ini akan menampung response dari API Server
