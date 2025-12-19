@@ -24,6 +24,7 @@ builder.Services.Configure<JwtOption>(builder.Configuration.GetSection("ApiSetti
 builder.Services.AddIdentity<ApplicationUser,IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
 
 builder.Services.AddScoped<IAuthService,AuthService>();
+builder.Services.AddScoped<IJwtTokenGenerator,JwtTokenGenerator>();
 builder.Services.AddEndpointsApiExplorer();
 
 var app = builder.Build();
