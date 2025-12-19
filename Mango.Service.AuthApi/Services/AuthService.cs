@@ -11,17 +11,19 @@ namespace Mango.Service.AuthApi.Services
         private readonly ApplicationDbContext _dbContext;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
-        public AuthService(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager)
+        private readonly IJwtTokenGenerator _jwtTokenGenerator;
+        public AuthService(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, IJwtTokenGenerator jwtTokenGenerator)
         {
             _dbContext = dbContext;
             _userManager = userManager;
             _roleManager = roleManager;
+            _jwtTokenGenerator = jwtTokenGenerator;
         }
 
         /// <summary>
         /// Mendaftarkan User baru dengan parameter RegistrationRequestDto
         /// </summary>
-        /// <param name="registrationRequestDto">menerima Object RegistrationRequestDto yang berisikan Data properti registrasi 
+        /// <param name="registrationRequestDto">menerima Object RegistrationRequestDto 
         /// Gak bisa null.</param>
         /// <returns>
         /// <Success>
@@ -33,9 +35,10 @@ namespace Mango.Service.AuthApi.Services
         /// </returns>
         public async Task<string> Register(RegistrationRequestDto registrationRequestDto)
         {
-            //Object ApplicationUser baru
+            //Object ApplicationUser
             ApplicationUser user = new()
             {
+                //Input dari parameter registrationRequestDto
                 UserName = registrationRequestDto.Email,
                 Email = registrationRequestDto.Email,
                 NormalizedEmail = registrationRequestDto.Email.ToUpper(),
@@ -43,7 +46,7 @@ namespace Mango.Service.AuthApi.Services
                 PhoneNumber = registrationRequestDto.PhoneNumber
             };
 
-            //Coba
+            //Setelah buat Object ApplicationUser Try
             try
             {
                 //Daftarkan ApplicationUser object ke database beserta password baru
@@ -78,9 +81,74 @@ namespace Mango.Service.AuthApi.Services
 
         }
 
-        public Task<LoginResponseDto> Login(LoginRequestDto loginRequestDto)
+        public async Task<LoginResponseDto> Login(LoginRequestDto loginRequestDto)
         {
-            throw new NotImplementedException();
+            //Check Jika ada User dengan Username dan email yang sama
+            var IsValidUser = _dbContext.Users.FirstOrDefault(u => u.UserName.ToLower() == loginRequestDto.Username.ToLower());
+            //Jika Tidak ada maka buat Response Login baru dengan user Null dan Tanpa Token
+            if(IsValidUser == null)
+            {
+                LoginResponseDto NotFoundEmail = new()
+                {
+                    User = null,
+                    Token = ""
+                };
+                return NotFoundEmail;
+            }
+
+            //Valid Email
+
+            //Check Secara Asingkron apakah ada Pass Pada params loginRequestDto sama dengan IsValidUser
+            bool checkPass = await _userManager.CheckPasswordAsync(IsValidUser, loginRequestDto.Password);
+            //Jika Tidak
+            if (checkPass == false)
+            {
+                //Jika Tidak ada maka buat Response Login baru dengan user Null dan Tanpa Token
+                LoginResponseDto InValidResponse = new()
+                {
+                    User = null,
+                    Token = ""
+                };
+                return InValidResponse;
+
+            }
+            var jwtToken = _jwtTokenGenerator.GenerateToken(IsValidUser);
+
+            //Jika Username Found dan Pass nya sama
+            LoginResponseDto ValidresponseDto = new()
+            {
+                //Isi data Prop User sesuai dengan data pada IsValidUser
+                User = new UserDto()
+                {
+                    Id = IsValidUser.Id,
+                    Name = IsValidUser.Name,
+                    Email = IsValidUser.Email,
+                    PhoneNumber = IsValidUser.PhoneNumber
+                },
+                Token = jwtToken
+            };
+            //Return User dengan Data yang Berisi
+            return ValidresponseDto;
+
+
+        }
+
+        public Task<bool> AssignRole(string email, string role)
+        {
+            var user = _dbContext.Users.FirstOrDefault(u => u.Email == email);
+            if (user != null)
+            {
+                var CheckRole = _roleManager.RoleExistsAsync(role).GetAwaiter().GetResult();
+                if (!CheckRole)
+                {
+                    //Create the roles
+                    _roleManager.CreateAsync(new IdentityRole(role)).GetAwaiter().GetResult();
+                }
+                //Assign Role to the user
+                _userManager.AddToRoleAsync(user, role).GetAwaiter().GetResult();
+                return Task.FromResult(true);
+            }
+            return Task.FromResult(false);
         }
     }
 }
