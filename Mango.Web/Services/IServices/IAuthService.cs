@@ -1,5 +1,4 @@
-﻿using Mango.Service.CouponAPI.Models.DTO;
-using Mango.Web.Models;
+﻿using Mango.Web.Models;
 
 namespace Mango.Web.Services.IServices
 {

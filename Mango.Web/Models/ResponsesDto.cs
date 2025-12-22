@@ -1,9 +1,8 @@
-﻿namespace Mango.Service.CouponAPI.Models.DTO
+﻿namespace Mango.Web.Models;
+
+public class ResponsesDto
 {
-    public class ResponsesDto
-    {
-        public object? Result { get; set; }
-        public bool IsSuccess { get; set; } = true;
-        public string Message { get; set; } = "";
-    }
+    public object? Result { get; set; }
+    public bool IsSuccess { get; set; } = true;
+    public string Message { get; set; } = "";
 }

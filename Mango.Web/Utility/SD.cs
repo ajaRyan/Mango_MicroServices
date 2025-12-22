@@ -4,6 +4,7 @@
     {
         public static string CouponAPIBase { get; set; } = string.Empty;
         public static string AuthApiBase { get; set; } = string.Empty;
+        public static string ProductAPIBase { get; set; } = string.Empty;
 
         public const string RoleAdmin = "Admin";
         public const string RoleCustomer = "Customer";
