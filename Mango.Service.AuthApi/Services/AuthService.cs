@@ -112,7 +112,9 @@ namespace Mango.Service.AuthApi.Services
                 return InValidResponse;
 
             }
-            var jwtToken = _jwtTokenGenerator.GenerateToken(IsValidUser);
+            //dapatkan list Role yang dimiliki Oleh User kemudian simpan ke variable roles
+            var roles = await _userManager.GetRolesAsync(IsValidUser);
+            var jwtToken = _jwtTokenGenerator.GenerateToken(IsValidUser, roles);
 
             //Jika Username Found dan Pass nya sama
             LoginResponseDto ValidresponseDto = new()
@@ -134,20 +136,26 @@ namespace Mango.Service.AuthApi.Services
         }
 
         public Task<bool> AssignRole(string email, string role)
-        {
+        {            
+            //Check Jika Usernya ada
             var user = _dbContext.Users.FirstOrDefault(u => u.Email == email);
             if (user != null)
             {
+                //Check jika Role nya ada
                 var CheckRole = _roleManager.RoleExistsAsync(role).GetAwaiter().GetResult();
+                //Jika Role tidak ada
                 if (!CheckRole)
                 {
-                    //Create the roles
+                    //Buat Role baru
                     _roleManager.CreateAsync(new IdentityRole(role)).GetAwaiter().GetResult();
                 }
-                //Assign Role to the user
+
+                //Assign Role ke User
                 _userManager.AddToRoleAsync(user, role).GetAwaiter().GetResult();
+                //Return True
                 return Task.FromResult(true);
             }
+            //Return False
             return Task.FromResult(false);
         }
     }

@@ -1,6 +1,7 @@
 using Mango.Web.Services;
 using Mango.Web.Services.IServices;
 using Mango.Web.Utility;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,12 +11,24 @@ builder.Services.AddControllersWithViews();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
-builder.Services.AddHttpClient<IBaseServices, BaseServices>();
-builder.Services.AddScoped<ICouponServices, CouponServices>();
+builder.Services.AddHttpClient<ICouponService, CouponService>();
+builder.Services.AddHttpClient<IAuthService, AuthService>();
 SD.CouponAPIBase = builder.Configuration["ServiceUrl:CouponApi"];
+SD.AuthApiBase = builder.Configuration["ServiceUrl:AuthApi"];
 
-builder.Services.AddScoped<IBaseServices, BaseServices>();
-builder.Services.AddScoped<ICouponServices, CouponServices>();
+builder.Services.AddScoped<IBaseService, BaseService>();
+builder.Services.AddScoped<ICouponService, CouponService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ITokenProvider, TokenProvider>();
+
+// Configure Cookie Authentication agar bisa di gunakan di seluruh aplikasi yang menggunakan Coockie Authentication
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    options.LoginPath = "/Auth/Login";
+    options.AccessDeniedPath = "/Auth/AccessDenied";
+    
+});
 
 var app = builder.Build();
 
@@ -30,6 +43,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+// Enable authentication/authorization
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

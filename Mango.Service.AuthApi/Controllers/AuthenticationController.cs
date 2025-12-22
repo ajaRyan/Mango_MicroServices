@@ -45,19 +45,33 @@ namespace Mango.Service.AuthApi.Controllers
         public async Task<IActionResult> Login([FromBody] LoginRequestDto loginRequestDto)
         {
             var loginResponse = await _authService.Login(loginRequestDto);
-            return Ok(loginResponse);
+            if(loginResponse.User == null)
+            {
+                _responsesDto.IsSuccess = false;
+                _responsesDto.Message = "Username or password is incorrect.";
+                return BadRequest(_responsesDto);
+            }
+
+            // Wrap the LoginResponseDto inside ResponsesDto so clients expecting ResponsesDto can deserialize correctly
+            _responsesDto.IsSuccess = true;
+            _responsesDto.Result = loginResponse;
+            _responsesDto.Message = string.Empty;
+            return Ok(_responsesDto);
         }
 
         [HttpPost("assignRole")]
         public async Task<IActionResult> AssignRole([FromBody] RegistrationRequestDto model)
         {
+            //Asign Role ke user dengan Email yang sesuai dengan method AssignRole di AuthService
             var assignRoleResult = await _authService.AssignRole(model.Email, model.Role.ToUpper());
+            //Jika gagal
             if (!assignRoleResult)
             {
                 _responsesDto.IsSuccess = false;
                 _responsesDto.Message = "Role assignment failed.";
                 return BadRequest(_responsesDto);
             }
+            //Jika Berhasil
             return Ok(_responsesDto);
         }
     }

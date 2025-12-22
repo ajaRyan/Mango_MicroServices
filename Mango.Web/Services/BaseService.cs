@@ -13,18 +13,18 @@ namespace Mango.Web.Services
     /// Provides a base HTTP service that sends requests to downstream APIs using an <see cref="IHttpClientFactory"/>.
     /// Centralizes request construction, dispatch, and response handling into a consistent <see cref="ResponsesDto"/>.
     /// </summary>
-    public class BaseServices : IBaseServices
+    public class BaseService : IBaseService
     {
         private readonly IHttpClientFactory _httpClientFactory;
-
+        private readonly ITokenProvider _tokenProvider;
         /// <summary>
-        /// Initializes a new instance of the <see cref="BaseServices"/> class.
+        /// Initializes a new instance of the <see cref="BaseService"/> class.
         /// </summary>
         /// <param name="httpClientFactory">Factory used to create named <see cref="HttpClient"/> instances.</param>
-        public BaseServices(IHttpClientFactory httpClientFactory)
+        public BaseService(IHttpClientFactory httpClientFactory, ITokenProvider tokenProvider)
         {
             _httpClientFactory = httpClientFactory;
-
+            _tokenProvider = tokenProvider;
         }
 
         /// <summary>
@@ -32,7 +32,7 @@ namespace Mango.Web.Services
         /// </summary>
         /// <param name="requestDto">Request payload containing URL, HTTP method, and optional body.</param>
         /// <returns>A task producing a <see cref="ResponsesDto"/> with success flag, message, and data as provided by the API.</returns>
-        public async Task<ResponsesDto?> SendAsync(RequestDto requestDto)
+        public async Task<ResponsesDto?> SendAsync(RequestDto requestDto, bool withBearer = true)
         {
             try
             {
@@ -45,6 +45,11 @@ namespace Mango.Web.Services
 
                 // NOTE: Add auth header here if token/authorization is required, e.g.:
                 // message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                if(withBearer)
+                {
+                    var token = _tokenProvider.GetToken();
+                    message.Headers.Add("Authorization", $"Bearer {token}");
+                }
 
                 // Mengisi Target Url kemana request akan dikirim
                 message.RequestUri = new Uri(requestDto.Url);
@@ -63,13 +68,13 @@ namespace Mango.Web.Services
                 // Tentukan HTTP Method yang akan digunakan berdasarkan ApiType di RequestDto
                 switch (requestDto.ApiType)
                 {
-                    case SD.ApiType.Post:
+                    case SD.ApiType.POST:
                         message.Method = HttpMethod.Post;
                         break;
-                    case SD.ApiType.Put:
+                    case SD.ApiType.PUT:
                         message.Method = HttpMethod.Put;
                         break;
-                    case SD.ApiType.Delete:
+                    case SD.ApiType.DELETE:
                         message.Method = HttpMethod.Delete;
                         break;
                     default:

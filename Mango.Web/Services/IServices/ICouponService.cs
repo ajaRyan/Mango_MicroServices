@@ -3,7 +3,7 @@ using Mango.Web.Models;
 
 namespace Mango.Web.Services.IServices
 {
-    public interface ICouponServices
+    public interface ICouponService
     {
         Task<ResponsesDto?> GetCouponByCodeAsync(string couponCode);
         Task<ResponsesDto?> GetCouponByIdAsync(int id);
