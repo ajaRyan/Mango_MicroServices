@@ -1,6 +1,8 @@
 ﻿using Mango.Service.CouponAPI.Models.DTO;
 using Mango.Web.Models;
 using Mango.Web.Services.IServices;
+using Mango.Web.Utility;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.Text.Json.Serialization;
@@ -10,8 +12,8 @@ namespace Mango.Web.Controllers
 {
     public class CouponController : Controller
     {
-        private readonly ICouponServices _couponServices;
-        public CouponController(ICouponServices couponServices)
+        private readonly ICouponService _couponServices;
+        public CouponController(ICouponService couponServices)
         {
             _couponServices = couponServices;
         }
@@ -19,9 +21,10 @@ namespace Mango.Web.Controllers
         /// Action GetAll untuk Coupons
         /// </summary>
         /// <returns>Mengembalikan List Of Coupons Jika ada dan Jika method Success</returns>
+        [HttpGet]
         public async Task<IActionResult> CouponIndex()
         {
-            List<CouponDto>? coupons = null;
+            List<CouponDto>? coupons = new List<CouponDto>();
             //Melakukan Request DTO di CouponServices Class
             //Hasil akan return ke ResponsesDto variable
             ResponsesDto? response = await _couponServices.GetAllCouponsAsync();
@@ -42,6 +45,7 @@ namespace Mango.Web.Controllers
             return View(coupons);
 
         }
+        [HttpGet]
         public IActionResult CouponCreate()
         {
             return View();
@@ -65,7 +69,7 @@ namespace Mango.Web.Controllers
 
             return View(model);
         }
-
+        [HttpGet]
         public async Task<IActionResult> CouponDelete(int CouponId)
         {
             ResponsesDto? response = await _couponServices.GetCouponByIdAsync(CouponId);

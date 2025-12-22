@@ -2,6 +2,7 @@
 using Mango.Service.CouponAPI.Data;
 using Mango.Service.CouponAPI.Models;
 using Mango.Service.CouponAPI.Models.DTO;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,6 +10,8 @@ namespace Mango.Service.CouponAPI.Controllers
 {
     [Route("api/couponApi")]
     [ApiController]
+    //Menggunakan Authorize untuk mengamankan endpoint API dan di set di Program.cs pada bagian Authentication dan Authorization[Pakai JWT Bearer]
+    [Authorize]
     public class CouponController : ControllerBase
     {
         private readonly ApplicationDbContext _Db;
@@ -79,6 +82,7 @@ namespace Mango.Service.CouponAPI.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = "ADMIN")]
         public ResponsesDto Post([FromBody] CouponDto couponDto)
         {
             try
@@ -96,6 +100,7 @@ namespace Mango.Service.CouponAPI.Controllers
             return _response;
         }
         [HttpPut]
+        [Authorize(Roles = "ADMIN")]
         public ResponsesDto Put([FromBody] CouponDto couponDto)
         {
             try
@@ -116,6 +121,7 @@ namespace Mango.Service.CouponAPI.Controllers
         //[Route("{id:int}")]
         [HttpDelete]
         [Route("{id:int}")]
+        [Authorize(Roles = "ADMIN")]
         public ResponsesDto Delete(int id)
         {
             try

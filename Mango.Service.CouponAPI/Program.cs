@@ -1,7 +1,16 @@
 using AutoMapper;
 using Mango.Service.CouponAPI;
 using Mango.Service.CouponAPI.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+
+using System.Text;
+using System.Linq;
+using Mango.Service.CouponAPI.Extention;
+
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,8 +18,33 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
-///Services Yang ditambahkan Secara manual
-builder.Services.AddSwaggerGen();
+// Configure Swagger with JWT Bearer support so protected endpoints can be tested from Swagger UI
+builder.Services.AddSwaggerGen(option =>
+{
+    option.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Description = "Enter the JWT token as: Bearer {token}",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer"
+    });
+
+    option.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            new string[] {}
+        }
+    });
+});
 
 //Configuring SQL Server Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -20,10 +54,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 
 
-//DI AutoMapper
 IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();
 builder.Services.AddSingleton(mapper);
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
+builder.AddAuthentication();
 
 var app = builder.Build();
 
@@ -36,6 +70,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+//Tambahkan Middleware Authentication dan Authorization
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
@@ -46,7 +82,7 @@ void applyMigrations()
 {
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if(dbContext.Database.GetPendingMigrations().Count() > 0)
+    if(dbContext.Database.GetPendingMigrations().Any())
     {
         dbContext.Database.Migrate();
     }

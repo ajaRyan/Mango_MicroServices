@@ -16,21 +16,30 @@ namespace Mango.Service.AuthApi.Services
         {
             _jtwOption = jtwOption.Value;
         }
-        public string GenerateToken(ApplicationUser applicationUser)
+        public string GenerateToken(ApplicationUser applicationUser, IEnumerable<string> roles)
         {
             // Membuat JWT Token handler dan simpan di variabel tokenHandler
             var tokenHandler = new JwtSecurityTokenHandler();
-            //Membuat key dengan mengkonversi secret menjadi byte array
+            //Membuat key dengan mengkonversi secret menjadi byte array agar bisa dibaca oleh algoritma signing
             var key = Encoding.ASCII.GetBytes(_jtwOption.Secret);
 
-            // Membuat claim list untuk menyimpan informasi user
+            // Membuat claim list untuk menyimpan informasi user dan di simpan di JWT token
             var claimList = new List<Claim>
             {
+                //Simpan Data ID
                 new Claim(JwtRegisteredClaimNames.Sub, applicationUser.Id),
+                //Simpan Data Username
                 new Claim(JwtRegisteredClaimNames.Name, applicationUser.UserName),
+                //Simpan Data Email
                 new Claim(JwtRegisteredClaimNames.Email, applicationUser.Email),
                
             };
+            // Menambahkan role ke dalam claim list
+            // Menggunakan ClaimTypes.Role untuk menandai bahwa ini adalah -> Standar ASP.NET
+            //Ibarat Foreach Statement dimana setiap role yang ada di Roles akan di masukkan ke dalam Claim List -> dengan Pair nya claim Type Role dan Value Role {role : "Value"}
+            //Note : roles disini bisa lebih dari satu makanya di gunakan AddRange
+            claimList.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
+
             // Membuat token descriptor untuk mengatur informasi token
             var tokenDescriptor = new SecurityTokenDescriptor
             {
