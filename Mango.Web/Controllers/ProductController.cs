@@ -1,0 +1,126 @@
+﻿
+using Azure;
+using Mango.Web.Models;
+using Mango.Web.Services.IServices;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+
+namespace Mango.Web.Controllers
+{
+    public class ProductController : Controller
+    {
+        private readonly IProductService _productService;
+        public ProductController(IProductService productService)
+        {
+            _productService = productService;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ProductIndex()
+        {
+            List<ProductDto>? products = new List<ProductDto>();
+            ResponsesDto? response = await _productService.GetAllProductsAsync();
+            if (response != null && response.IsSuccess)
+            {
+                var Result = Convert.ToString(response.Result);
+                products = JsonConvert.DeserializeObject<List<ProductDto>>(Result);
+            }
+            else
+            {
+                TempData["Error"] = response?.Message;
+            }
+            return View(products);
+        }
+
+        [HttpGet]
+        public IActionResult ProductCreate()
+        {
+            return View();
+        }
+        [HttpPost]
+        public async Task<IActionResult> ProductCreate(ProductDto model)
+        {
+            if (ModelState.IsValid)
+            {
+                ResponsesDto? response = await _productService.CreateProductsAsync(model);
+                if (response != null && response.IsSuccess)
+                {
+                    TempData["Success"] = "Created Product";
+                    return RedirectToAction(nameof(ProductIndex));
+                }
+                else
+                {
+                    TempData["Error"] = response?.Message;
+                }
+            }
+            return View(model);
+        }
+
+        [HttpGet]
+        public IActionResult ProductDelete(int ProductId)
+        {
+            ResponsesDto? response = _productService.GetProductByIdAsync(ProductId).Result;
+            if (response != null && response.IsSuccess)
+            {
+                var Result = Convert.ToString(response.Result);
+                var product = Newtonsoft.Json.JsonConvert.DeserializeObject<ProductDto>(Result);
+                return View(product);
+            }
+            else
+            {
+                TempData["Error"] = response?.Message;
+            }
+            return RedirectToAction(nameof(ProductIndex));
+        }
+        [HttpPost]
+        public async Task<IActionResult> ProductDelete(ProductDto model)
+        {
+            ResponsesDto? response = await _productService.DeleteProductsAsync(model.ProductId);
+            if (response != null && response.IsSuccess)
+            {
+                TempData["Success"] = "Berhasil Di Hapus";
+                return RedirectToAction(nameof(ProductIndex));
+            }
+            else
+            {
+                TempData["Error"] = response?.Message;
+            }
+            return View(model);
+        }
+        [HttpGet]
+        public IActionResult ProductEdit(int ProductId)
+        {
+            ResponsesDto? response = _productService.GetProductByIdAsync(ProductId).Result;
+            if (response != null && response.IsSuccess)
+            {
+                var Result = Convert.ToString(response.Result);
+                var product = Newtonsoft.Json.JsonConvert.DeserializeObject<ProductDto>(Result);
+                return View(product);
+            }
+            else
+            {
+                TempData["Error"] = response?.Message;
+            }
+            return RedirectToAction(nameof(ProductIndex));
+        }
+        [HttpPost]
+        public async Task<IActionResult> ProductEdit(ProductDto model)
+        {
+            if (ModelState.IsValid)
+            {
+                ResponsesDto? response = await _productService.UpdateProductsAsync(model);
+                if (response != null && response.IsSuccess)
+                {
+                    TempData["Success"] = "Berhasil Di Update";
+                    return RedirectToAction(nameof(ProductIndex));
+                }
+                else
+                {
+                    TempData["Error"] = response?.Message;
+                }
+            }
+            return View(model);
+
+        }
+    }
+}

@@ -18,6 +18,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
+# region Add Swagger untuk Bisa memakai Swagger UI Api
 // Configure Swagger with JWT Bearer support so protected endpoints can be tested from Swagger UI
 builder.Services.AddSwaggerGen(option =>
 {
@@ -45,18 +46,27 @@ builder.Services.AddSwaggerGen(option =>
         }
     });
 });
+# endregion
 
+# region Database Configuration
 //Configuring SQL Server Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
+# endregion
 
-
-
+# region Mapping Configuration for AutoMapper
+//Menambahkan konfigurasi AutoMapper
 IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();
+//Menambahkan instance mapper ke dalam layanan DI
 builder.Services.AddSingleton(mapper);
+//Menambahkan layanan AutoMapper dan memindai assembly saat ini untuk profil pemetaan
 builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
+# endregion
+
+//Menambahkan layanan Authentication dengan JWT Bearer
+//Note: DIY Method
 builder.AddAuthentication();
 
 var app = builder.Build();
@@ -67,7 +77,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
 app.UseHttpsRedirection();
 
 //Tambahkan Middleware Authentication dan Authorization
@@ -80,11 +89,14 @@ app.Run();
 
 void applyMigrations()
 {
-    using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if(dbContext.Database.GetPendingMigrations().Any())
+    using (var scope = app.Services.CreateScope())
     {
-        dbContext.Database.Migrate();
+        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        if (dbContext.Database.GetPendingMigrations().Any())
+        {
+            dbContext.Database.Migrate();
+        }
     }
-    
+
+
 }

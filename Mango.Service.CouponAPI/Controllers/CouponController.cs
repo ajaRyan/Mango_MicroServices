@@ -35,6 +35,7 @@ namespace Mango.Service.CouponAPI.Controllers
             try
             {
                 Coupon coupon = _Db.Coupons.First(c => c.CouponId == id);
+                //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {coupon}
                 _response.Result = _mapper.Map<CouponDto>(coupon);
             }
             catch (Exception ex)
@@ -54,6 +55,7 @@ namespace Mango.Service.CouponAPI.Controllers
             try
             {
                 IEnumerable<Coupon> CouponList = _Db.Coupons.ToList();
+                //Simpan ke dalam _Response.Result Return object IEnumerable<CouponDto> dan source data object dari {CouponList}
                 _response.Result = _mapper.Map<IEnumerable<CouponDto>>(CouponList);
             }
             catch (Exception ex)
@@ -71,6 +73,7 @@ namespace Mango.Service.CouponAPI.Controllers
             try
             {
                 Coupon coupon = _Db.Coupons.First(c => c.CouponCode.ToLower() == code.ToLower());
+                //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {coupon}
                 _response.Result = _mapper.Map<CouponDto>(coupon);
             }
             catch (Exception ex)
@@ -87,9 +90,11 @@ namespace Mango.Service.CouponAPI.Controllers
         {
             try
             {
+                //Buat object Coupon baru dengan type Coupon dan source data dari {couponDto}
                 Coupon newCoupon = _mapper.Map<Coupon>(couponDto);
                 _Db.Coupons.Add(newCoupon);
                 _Db.SaveChanges();
+                //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {newCoupon}
                 _response.Result = _mapper.Map<CouponDto>(newCoupon);
             }
             catch (Exception ex)
@@ -105,9 +110,11 @@ namespace Mango.Service.CouponAPI.Controllers
         {
             try
             {
+                //Buat object Coupon baru dengan type Coupon dan source data dari {couponDto}
                 Coupon coupon = _mapper.Map<Coupon>(couponDto);
                 _Db.Coupons.Update(coupon);
                 _Db.SaveChanges();
+                //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {coupon}
                 _response.Result = _mapper.Map<CouponDto>(coupon);
             }
             catch (Exception ex)
@@ -138,4 +145,54 @@ namespace Mango.Service.CouponAPI.Controllers
             return _response;
         }
     }
+
+    #region WorkFlow Diagram
+    /*
+     * Workflow Diagram untuk CouponController
+     * 
+     * +---------------------+
+     * |  Start              |
+     * +---------------------+
+     *            |
+     *            v
+     * +---------------------+
+     * |  Receive HTTP       |<-----------------------------+
+     * |  Request            |                              |
+     * +---------------------+                              |
+     *            |                                         |
+     *            v                                         |
+     * +---------------------+                              |
+     * |  Authenticate User  |                              |
+     * +---------------------+                              |
+     *            |                                         |
+     *            v                                         |
+     * +---------------------+                              |
+     * |  Authorize User     |                              |
+     * +---------------------+                              |
+     *            |                                         |
+     *            v                                         |
+     * +---------------------+                              |
+     * |  Process Request    |                              |
+     * |  (CRUD Operations)  |                              |
+     * +---------------------+                              |
+     *            |                                         |
+     *            v                                         |
+     * +---------------------+                              |
+     * |  Handle Exceptions  |------------------------------+
+     * +---------------------+
+     *            |
+     *            v
+     * +---------------------+
+     * |  Send HTTP Response |
+     * +---------------------+
+     *            |
+     *            v
+     * +---------------------+
+     * |        End          |
+     * +---------------------+
+     */
+
+    #endregion
+
+
 }
