@@ -20,12 +20,14 @@ namespace Mango.Service.ShoppingCartApi.Controllers
         private readonly ResponsesDto _response;
         private readonly ApplicationDbContext _db;
         private readonly IProductService _productService;
-        public CartsController(IMapper mapper, ApplicationDbContext db, IProductService productService)
+        private readonly ICouponService _couponService;
+        public CartsController(IMapper mapper, ApplicationDbContext db, IProductService productService, ICouponService couponService)
         {
             _mapper = mapper;
             _response = new ResponsesDto();
             _db = db;
             _productService = productService;
+            _couponService = couponService;
         }
 
         [HttpGet("GetCart/{userId}")]
@@ -56,6 +58,17 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                     item.Product = productList.FirstOrDefault(u => u.ProductId == item.ProductId);
                     //Tambahkan ke CartTotal dengan rumus Count * Price
                     cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
+                }
+
+                //Jika Ada coupon code maka hitung diskon
+                if (!string.IsNullOrEmpty(cartDto.CartHeader.CouponCode))
+                {
+                    CouponDto coupon = await _couponService.GetCoupon(cartDto.CartHeader.CouponCode);
+                    if (coupon != null && cartDto.CartHeader.CartTotal >= coupon.MinDiscount)
+                    {
+                        cartDto.CartHeader.Discount = coupon.DiscountAmount;
+                        cartDto.CartHeader.CartTotal -= coupon.DiscountAmount;
+                    }
                 }
                 _response.Result = cartDto;
             }
@@ -128,7 +141,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             return _response;
         }
 
-        [HttpPost("RemoveCart")]
+        [HttpPost("RemoveCart/{cartDetailsId}")]
         public async Task<ResponsesDto> RemoveCartDetails([FromBody] int cartdDetailsId)
         {
             try
@@ -180,7 +193,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             try
             {
                 var cartHeaderFromDb = await _db.CartHeaders.FirstAsync(u => u.UserId == cartDto.CartHeader.UserId);
-                cartHeaderFromDb.CouponCode = "";
+                cartHeaderFromDb.CouponCode = string.Empty;
                 _db.CartHeaders.Update(cartHeaderFromDb);
                 await _db.SaveChangesAsync();
                 _response.Result = true;
