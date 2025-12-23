@@ -13,15 +13,19 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient<ICouponService, CouponService>();
 builder.Services.AddHttpClient<IAuthService, AuthService>();
+builder.Services.AddHttpClient<IProductService, ProductService>();
+builder.Services.AddHttpClient<IShoppingCartService, ShoppingCartService>();
 SD.CouponAPIBase = builder.Configuration["ServiceUrl:CouponApi"];
 SD.AuthApiBase = builder.Configuration["ServiceUrl:AuthApi"];
 SD.ProductAPIBase = builder.Configuration["ServiceUrl:ProductApi"];
+SD.ShoppingCartApiBase = builder.Configuration["ServiceUrl:ShoppingCartApi"];
 
 builder.Services.AddScoped<IBaseService, BaseService>();
 builder.Services.AddScoped<ICouponService, CouponService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<IShoppingCartService, ShoppingCartService>();
 
 // Configure Cookie Authentication agar bisa di gunakan di seluruh aplikasi yang menggunakan Coockie Authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>

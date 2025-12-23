@@ -1,8 +1,10 @@
+using Mango.Service.ShoppingCartApi.Models.Dto;
 using Mango.Web.Models;
 using Mango.Web.Services.IServices;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.Diagnostics;
+using System.IdentityModel.Tokens.Jwt;
 using System.Text.Json;
 
 namespace Mango.Web.Controllers
@@ -10,9 +12,11 @@ namespace Mango.Web.Controllers
     public class HomeController : Controller
     {
         private readonly IProductService _productService;
-        public HomeController(IProductService productService)
+        private readonly IShoppingCartService _cartService;
+        public HomeController(IProductService productService, IShoppingCartService cartService)
         {
             _productService = productService;
+            _cartService = cartService;
         }
         [HttpGet]
         public async Task<IActionResult> Index()
@@ -45,6 +49,40 @@ namespace Mango.Web.Controllers
             }
             TempData["Error"] = response.Message;
             return RedirectToAction(nameof(Index));
+        }
+        [HttpGet]
+        [ActionName("ProductDetail")]
+        public async Task<IActionResult> ProductDetail(ProductDto productDto)
+        {
+            ShoppingCartDto cartDto = new()
+            {
+                CartHeader = new CartHeaderDto
+                {
+                    UserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value,
+                }
+            };
+            CartDetailsDto cartDetailsDto = new()
+            {
+                Count = productDto.Count,
+                ProductId = productDto.ProductId,
+            };
+            List<CartDetailsDto> cartDetailsDtos = new()
+            {
+                cartDetailsDto
+            };
+            cartDto.CartDetails = cartDetailsDtos;
+
+            ResponsesDto? response = await _cartService.UpSertAsync(cartDto);
+            if (response != null && response.IsSuccess)
+            {
+                TempData["Success"] = "Product added to cart successfully";
+                RedirectToAction(nameof(Index));
+            }
+            else
+            {
+                TempData["Error"] = response?.Message;
+            }
+            return View(productDto);
         }
 
         public IActionResult Privacy()

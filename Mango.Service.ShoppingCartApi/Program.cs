@@ -61,6 +61,7 @@ builder.Services.AddHttpClient("CouponAPI", c =>
 });
 
 builder.Services.AddScoped<IProductService,ProductService>();
+builder.Services.AddScoped<ICouponService,CouponService>();
 
 #region Adding AutoMapper Configuration
 IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();
