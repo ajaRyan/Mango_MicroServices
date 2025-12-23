@@ -32,12 +32,25 @@ namespace Mango.Web.Controllers
             return View(list);
 
         }
+        [HttpGet]
+        public async Task<IActionResult> ProductDetail(int productId)
+        {
+            ProductDto? model = new();
+            ResponsesDto response = await  _productService.GetProductByIdAsync(productId);
+            if(response != null && response.IsSuccess)
+            {
+                var result = Convert.ToString(response.Result);
+                model = JsonConvert.DeserializeObject<ProductDto>(result);
+                return View(model);
+            }
+            TempData["Error"] = response.Message;
+            return RedirectToAction(nameof(Index));
+        }
 
         public IActionResult Privacy()
         {
             return View();
         }
-
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {
