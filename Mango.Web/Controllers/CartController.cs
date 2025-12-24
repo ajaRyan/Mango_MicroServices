@@ -21,6 +21,56 @@ namespace Mango.Web.Controllers
             return View(await GetCartByUserID());
         }
         [HttpGet]
+        public async Task<IActionResult> CartCheckOut()
+        {
+            return View(await GetCartByUserID());
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ApplyCoupon(ShoppingCartDto shoppingCartDto)
+        {
+            var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+            ResponsesDto? response = await _cartService.ApplyCouponAsync(shoppingCartDto);
+
+            if (response != null && response.IsSuccess)
+            {
+                TempData["Success"] = response.Message;
+                return RedirectToAction(nameof(CartIndex));
+            }
+            TempData["Error"] = response.Message;
+            return RedirectToAction(nameof(CartIndex));
+        }
+        [HttpPost]
+        public async Task<IActionResult> RemoveCoupon(ShoppingCartDto shoppingCartDto)
+        {
+            var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+            shoppingCartDto.CartHeader.CouponCode = string.Empty;
+            ResponsesDto? response = await _cartService.ApplyCouponAsync(shoppingCartDto);
+
+            if (response != null && response.IsSuccess)
+            {
+                TempData["Success"] = response.Message;
+                return RedirectToAction(nameof(CartIndex));
+            }
+            TempData["Error"] = response.Message;
+            return RedirectToAction(nameof(CartIndex));
+        }
+
+        public async Task<IActionResult> Remove(int CartId)
+        {
+            var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value; ;
+            ResponsesDto? response = await _cartService.RemoveFromCartAsync(CartId);
+
+            if (response != null && response.IsSuccess)
+            {
+                TempData["Success"] = response.Message;
+                return RedirectToAction(nameof(CartIndex));
+            }
+            TempData["Error"] = response.Message;
+            return RedirectToAction(nameof(CartIndex));
+        }
+
+        [HttpGet]
         private async Task<ShoppingCartDto> GetCartByUserID()
         {
             var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value; ;
@@ -33,5 +83,7 @@ namespace Mango.Web.Controllers
             }
             return new ShoppingCartDto();
         }
+
+
     }
 }

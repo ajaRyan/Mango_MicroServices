@@ -52,24 +52,31 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 }
                 IEnumerable<ProductDto> productList = await _productService.GetProducts();
 
-                //Hitung total harga di CartHeader
-                foreach (var item in cartDto.CartDetails)
+                if (cartDto.CartDetails != null)
                 {
-                    item.Product = productList.FirstOrDefault(u => u.ProductId == item.ProductId);
-                    //Tambahkan ke CartTotal dengan rumus Count * Price
-                    cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
-                }
-
-                //Jika Ada coupon code maka hitung diskon
-                if (!string.IsNullOrEmpty(cartDto.CartHeader.CouponCode))
-                {
-                    CouponDto coupon = await _couponService.GetCoupon(cartDto.CartHeader.CouponCode);
-                    if (coupon != null && cartDto.CartHeader.CartTotal >= coupon.MinDiscount)
+                    //Hitung total harga di CartHeader
+                    foreach (var item in cartDto.CartDetails)
                     {
-                        cartDto.CartHeader.Discount = coupon.DiscountAmount;
-                        cartDto.CartHeader.CartTotal -= coupon.DiscountAmount;
+                        item.Product = productList.FirstOrDefault(u => u.ProductId == item.ProductId);
+                        //Tambahkan ke CartTotal dengan rumus Count * Price
+                        cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
+                    }
+
+                }
+                if (cartDto.CartHeader != null)
+                {
+                    //Jika Ada coupon code maka hitung diskon
+                    if (!string.IsNullOrEmpty(cartDto.CartHeader.CouponCode))
+                    {
+                        CouponDto coupon = await _couponService.GetCoupon(cartDto.CartHeader.CouponCode);
+                        if (coupon != null && cartDto.CartHeader.CartTotal >= coupon.MinDiscount)
+                        {
+                            cartDto.CartHeader.Discount = coupon.DiscountAmount;
+                            cartDto.CartHeader.CartTotal -= coupon.DiscountAmount;
+                        }
                     }
                 }
+
                 _response.Result = cartDto;
             }
             catch (Exception ex)
@@ -80,7 +87,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
         }
 
         [HttpPost("CartUpsert")]
-        public async Task<ResponsesDto> Upsert([FromBody] ShoppingCartDto cartDto)
+        public async Task<ResponsesDto> CartUpsert([FromBody] ShoppingCartDto cartDto)
         {
             try
             {
@@ -134,24 +141,23 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 }
                 _response.Result = cartDto;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 _response.Message = ex.Message.ToString();
             }
             return _response;
         }
-
         [HttpPost("RemoveCart/{cartDetailsId}")]
-        public async Task<ResponsesDto> RemoveCartDetails([FromBody] int cartdDetailsId)
+        public async Task<ResponsesDto> RemoveCartDetails(int cartDetailsId)
         {
             try
             {
                 // Cari CartDetails dengan Id yang sama dengan cartdDetailsId
-                CartDetails cartDetail = _db.CartDetails.First(u => u.CartDetailsId == cartdDetailsId);
+                CartDetails cartDetail = _db.CartDetails.First(u => u.CartDetailsId == cartDetailsId);
                 // Hitung ada berapa CartDetail dengan id cartHeader yang sama dengan cartDetail.CartHeaderId
                 int totalCartDetails = _db.CartDetails.Where(u => u.CartHeaderId == cartDetail.CartHeaderId).Count();
                 _db.CartDetails.Remove(cartDetail);
-
+                _response.Result = true;
                 // Jika hanya ada 1 CartDetail, hapus juga CartHeader-nya
                 if (totalCartDetails == 1)
                 {
@@ -160,7 +166,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                     _db.CartHeaders.Remove(cartHeader);
                 }
                 _db.SaveChanges();
-                _response.Message = "Success";
+                _response.Message = "Delete Success";
 
             }
             catch (Exception ex)
@@ -174,11 +180,16 @@ namespace Mango.Service.ShoppingCartApi.Controllers
         {
             try
             {
-                var cartHeaderFromDb = await _db.CartHeaders.FirstAsync(u => u.UserId == cartDto.CartHeader.UserId);
-                cartHeaderFromDb.CouponCode = cartDto.CartHeader.CouponCode;
-                _db.CartHeaders.Update(cartHeaderFromDb);
-                await _db.SaveChangesAsync();
-                _response.Result = true;
+                var cartHeaderFromDb = await _db.CartHeaders.FirstOrDefaultAsync(u => u.UserId == cartDto.CartHeader.UserId);
+                if(cartHeaderFromDb != null)
+                {
+                    cartHeaderFromDb.CouponCode = cartDto.CartHeader.CouponCode;
+                    _db.CartHeaders.Update(cartHeaderFromDb);
+                    await _db.SaveChangesAsync();
+                    _response.Message = "Coupon Applied";
+                    _response.Result = true;
+                }
+              
             }
             catch (Exception ex)
             {

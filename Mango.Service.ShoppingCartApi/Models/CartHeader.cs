@@ -14,5 +14,6 @@ namespace Mango.Service.ShoppingCartApi.Models
         public double Discount { get; set; }
         [NotMapped]
         public double CartTotal { get; set; }
+        
     }
 }

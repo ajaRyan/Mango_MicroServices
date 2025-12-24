@@ -50,15 +50,35 @@ namespace Mango.Web.Controllers
             TempData["Error"] = response.Message;
             return RedirectToAction(nameof(Index));
         }
-        [HttpGet]
+        [HttpPost]
         [ActionName("ProductDetail")]
         public async Task<IActionResult> ProductDetail(ProductDto productDto)
         {
+            // Ensure user is authenticated before calling protected APIs
+            if (!User.Identity?.IsAuthenticated ?? true)
+            {
+                TempData["Error"] = "Silakan login untuk menambahkan produk ke keranjang.";
+                return RedirectToAction("Login", "Auth");
+            }
+
+            var userId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+            if (string.IsNullOrEmpty(userId))
+            {
+                TempData["Error"] = "Token pengguna tidak ditemukan. Silakan login lagi.";
+                return RedirectToAction("Login", "Auth");
+            }
+
+            // Ensure at least one item is added
+            if (productDto.Count <= 0)
+            {
+                productDto.Count = 1;
+            }
+
             ShoppingCartDto cartDto = new()
             {
                 CartHeader = new CartHeaderDto
                 {
-                    UserId = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value,
+                    UserId = userId,
                 }
             };
             CartDetailsDto cartDetailsDto = new()
@@ -76,13 +96,15 @@ namespace Mango.Web.Controllers
             if (response != null && response.IsSuccess)
             {
                 TempData["Success"] = "Product added to cart successfully";
-                RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index));
             }
             else
             {
                 TempData["Error"] = response?.Message;
             }
             return View(productDto);
+
+
         }
 
         public IActionResult Privacy()

@@ -18,7 +18,7 @@ namespace Mango.Service.ShoppingCartApi.Services
             var client = _httpClient.CreateClient("CouponAPI");
             var Request = await client.GetAsync("/api/couponApi/GetCouponByCode/" + code);
             var content = await Request.Content.ReadAsStringAsync();
-            var response = JsonConvert.DeserializeObject<ResponsesDto>(content);
+            ResponsesDto? response = JsonConvert.DeserializeObject<ResponsesDto>(content);
             if (response.IsSuccess)
             {
                 return JsonConvert.DeserializeObject<CouponDto>(Convert.ToString(response.Result));

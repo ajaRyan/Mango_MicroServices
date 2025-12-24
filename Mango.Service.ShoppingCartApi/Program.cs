@@ -54,14 +54,19 @@ builder.Services.AddDbContext<ApplicationDbContext>(Option =>
 builder.Services.AddHttpClient("ProductAPI", c =>
 {
     c.BaseAddress = new Uri(builder.Configuration["ServiceUrls:ProductAPI"]);
-});
+}).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>();
 builder.Services.AddHttpClient("CouponAPI", c =>
 {
     c.BaseAddress = new Uri(builder.Configuration["ServiceUrls:CouponAPI"]);
-});
+}).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>();
+
 
 builder.Services.AddScoped<IProductService,ProductService>();
 builder.Services.AddScoped<ICouponService,CouponService>();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<BackEndApiAuthenticationHttpClientHandler>();
+
 
 #region Adding AutoMapper Configuration
 IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();

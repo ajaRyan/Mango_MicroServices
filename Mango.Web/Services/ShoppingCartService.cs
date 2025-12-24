@@ -47,7 +47,7 @@ namespace Mango.Web.Services
             return await _baseService.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.POST,
-                Url = SD.ShoppingCartApiBase + "/api/CartApi/UpSert",
+                Url = SD.ShoppingCartApiBase + "/api/CartApi/CartUpsert",
                 Data = shoppingCartDto
             });
         }

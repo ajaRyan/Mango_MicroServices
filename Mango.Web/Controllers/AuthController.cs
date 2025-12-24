@@ -49,6 +49,7 @@ namespace Mango.Web.Controllers
                     //Set Token User
                     _tokenProvider.SetToken(LoginResponse.Token);
                     TempData["Success"] = "Login Successful";
+                    
                     return RedirectToAction("Index", "Home");
                 }
                 else
