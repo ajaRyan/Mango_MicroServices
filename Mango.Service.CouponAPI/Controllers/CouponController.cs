@@ -66,9 +66,8 @@ namespace Mango.Service.CouponAPI.Controllers
             return _response;
         }
 
-        [HttpGet]
-        [Route("GetCouponByCode/{code}")]
-        public ResponsesDto GetByCode(string code)
+        [HttpGet("GetCouponByCode/{code}")]
+        public ResponsesDto GetCouponByCode(string code)
         {
             try
             {

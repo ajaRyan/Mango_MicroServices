@@ -51,14 +51,17 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                     cartDto.CartDetails = _mapper.Map<IEnumerable<CartDetailsDto>>(_db.CartDetails.AsNoTracking().Where(u => u.CartHeaderId == cartHeader.CartHeaderId));
                 }
                 IEnumerable<ProductDto> productList = await _productService.GetProducts();
-
-                //Hitung total harga di CartHeader
-                foreach (var item in cartDto.CartDetails)
+                if (cartDto.CartDetails != null)
                 {
-                    item.Product = productList.FirstOrDefault(u => u.ProductId == item.ProductId);
-                    //Tambahkan ke CartTotal dengan rumus Count * Price
-                    cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
+                    //Hitung total harga di CartHeader
+                    foreach (var item in cartDto.CartDetails)
+                    {
+                        item.Product = productList.FirstOrDefault(u => u.ProductId == item.ProductId);
+                        //Tambahkan ke CartTotal dengan rumus Count * Price
+                        cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
+                    }
                 }
+
 
                 //Jika Ada coupon code maka hitung diskon
                 if (!string.IsNullOrEmpty(cartDto.CartHeader.CouponCode))
@@ -70,6 +73,8 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                         cartDto.CartHeader.CartTotal -= coupon.DiscountAmount;
                     }
                 }
+
+
                 _response.Result = cartDto;
             }
             catch (Exception ex)
@@ -80,7 +85,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
         }
 
         [HttpPost("CartUpsert")]
-        public async Task<ResponsesDto> Upsert([FromBody] ShoppingCartDto cartDto)
+        public async Task<ResponsesDto> CartUpsert([FromBody] ShoppingCartDto cartDto)
         {
             try
             {
@@ -134,7 +139,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 }
                 _response.Result = cartDto;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 _response.Message = ex.Message.ToString();
             }
@@ -179,6 +184,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 _db.CartHeaders.Update(cartHeaderFromDb);
                 await _db.SaveChangesAsync();
                 _response.Result = true;
+                _response.Message = "Added Coupon";
             }
             catch (Exception ex)
             {
@@ -197,6 +203,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 _db.CartHeaders.Update(cartHeaderFromDb);
                 await _db.SaveChangesAsync();
                 _response.Result = true;
+                _response.Message = "Removed Coupon";
             }
             catch (Exception ex)
             {

@@ -33,6 +33,16 @@ namespace Mango.Web.Services
             });
         }
 
+        public async Task<ResponsesDto?> RemoveCouponAsync(ShoppingCartDto shoppingCartDto)
+        {
+            return await _baseService.SendAsync(new RequestDto()
+            {
+                ApiType = ApiType.POST,
+                Data = shoppingCartDto,
+                Url = SD.ShoppingCartApiBase + "/api/CartApi/RemoveCoupon"
+            });
+        }
+
         public async Task<ResponsesDto?> RemoveFromCartAsync(int cartDetailsId)
         {
             return await _baseService.SendAsync(new RequestDto()
@@ -47,7 +57,7 @@ namespace Mango.Web.Services
             return await _baseService.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.POST,
-                Url = SD.ShoppingCartApiBase + "/api/CartApi/UpSert",
+                Url = SD.ShoppingCartApiBase + "/api/CartApi/CartUpsert",
                 Data = shoppingCartDto
             });
         }
