@@ -1,0 +1,6 @@
+@Mango.Service.OrderApi_HostAddress = http://localhost:5003
+
+GET {{Mango.Service.OrderApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

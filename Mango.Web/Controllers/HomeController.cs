@@ -50,7 +50,7 @@ namespace Mango.Web.Controllers
             TempData["Error"] = response.Message;
             return RedirectToAction(nameof(Index));
         }
-        [HttpGet]
+        [HttpPost]
         [ActionName("ProductDetail")]
         public async Task<IActionResult> ProductDetail(ProductDto productDto)
         {
