@@ -11,19 +11,55 @@ namespace Mango.Web.Controllers
     public class CartController : Controller
     {
         private readonly IShoppingCartService _cartService;
-        public CartController(IShoppingCartService cartService)
+        private readonly IOrderService _orderService;
+        public CartController(IShoppingCartService cartService,IOrderService orderService)
         {
             _cartService = cartService;
+            _orderService = orderService;
         }
         [HttpGet]
         public async Task<IActionResult> CartIndex()
         {
+            if(!User.Identity.IsAuthenticated)
+            {
+                return RedirectToAction("Login", "Auth");
+            }
             return View(await GetCartByUserID());
+        }
+
+        public async Task<IActionResult> Confirmation(int orderId)
+        {
+            return View(orderId);
         }
         [HttpGet]
         public async Task<IActionResult> CartCheckOut()
         {
             return View(await GetCartByUserID());
+        }
+        [HttpPost]
+        [ActionName("CartCheckOut")]
+        public async Task<IActionResult> CartCheckOut(ShoppingCartDto cartDto)
+        {
+            ShoppingCartDto cart = await GetCartByUserID();
+            cart.CartHeader.Name = cartDto.CartHeader.Name;
+            cart.CartHeader.Email = cartDto.CartHeader.Email;
+            cart.CartHeader.Phone = cartDto.CartHeader.Phone;
+
+            ResponsesDto? response = await _orderService.CreateOrder(cart);
+            OrderHeaderDto orderHeaderDto = JsonConvert.DeserializeObject<OrderHeaderDto>(Convert.ToString(response.Result));
+            if(response.IsSuccess && response.Result != null)
+            {
+                TempData["Success"] = response.Message;
+
+                //Stripe setup
+            }
+            else
+            {
+                TempData["Error"] = response.Message;
+                return View(cart);
+            }
+                return View();
+
         }
 
         [HttpPost]
