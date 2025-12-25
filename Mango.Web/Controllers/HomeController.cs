@@ -76,7 +76,7 @@ namespace Mango.Web.Controllers
             if (response != null && response.IsSuccess)
             {
                 TempData["Success"] = "Product added to cart successfully";
-                RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index));
             }
             else
             {

@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using System.Net.Http.Headers;
 
-namespace Mango.Service.ShoppingCartApi.Extention
+namespace Mango.Service.OrderApi.Utility
 {
     /// <summary>
     /// Class yang bertugas untuk menambahkan token autentikasi ke header permintaan HTTP agar dapat berkomunikasi dengan API backend yang dilindungi.

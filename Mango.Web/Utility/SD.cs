@@ -6,9 +6,10 @@
         public static string AuthApiBase { get; set; } = string.Empty;
         public static string ProductAPIBase { get; set; } = string.Empty;
         public static string ShoppingCartApiBase { get; set; } = string.Empty;
+        public static string OrderAPIBase { get; set; } = string.Empty;
 
-        public const string RoleAdmin = "Admin";
-        public const string RoleCustomer = "Customer";
+        public const string RoleAdmin = "ADMIN";
+        public const string RoleCustomer = "CUSTOMER";
         public const string TokenProvider = "JWToken";
 
         public enum ApiType
