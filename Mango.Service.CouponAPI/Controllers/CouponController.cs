@@ -93,6 +93,20 @@ namespace Mango.Service.CouponAPI.Controllers
                 Coupon newCoupon = _mapper.Map<Coupon>(couponDto);
                 _Db.Coupons.Add(newCoupon);
                 _Db.SaveChanges();
+
+
+                var options = new Stripe.CouponCreateOptions
+                {
+                    DurationInMonths = 3,
+                    Duration = "repeating",
+                    AmountOff = (long)(couponDto.DiscountAmount * 100),
+                    Name = couponDto.CouponCode,
+                    Currency = "usd",
+                    Id = couponDto.CouponCode,
+                };
+                var service = new Stripe.CouponService();
+                service.Create(options);
+
                 //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {newCoupon}
                 _response.Result = _mapper.Map<CouponDto>(newCoupon);
             }
@@ -135,6 +149,10 @@ namespace Mango.Service.CouponAPI.Controllers
                 Coupon coupon = _Db.Coupons.First(u => u.CouponId == id);
                 _Db.Coupons.Remove(coupon);
                 _Db.SaveChanges();
+
+                
+                var service = new Stripe.CouponService();
+                service.Delete(coupon.CouponCode);
             }
             catch (Exception ex)
             {

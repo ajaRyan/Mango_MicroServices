@@ -1,6 +1,7 @@
 ﻿using Mango.Service.ShoppingCartApi.Models.Dto;
 using Mango.Web.Models;
 using Mango.Web.Services.IServices;
+using Mango.Web.Utility;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.IdentityModel.Tokens.Jwt;
@@ -12,7 +13,7 @@ namespace Mango.Web.Controllers
     {
         private readonly IShoppingCartService _cartService;
         private readonly IOrderService _orderService;
-        public CartController(IShoppingCartService cartService,IOrderService orderService)
+        public CartController(IShoppingCartService cartService, IOrderService orderService)
         {
             _cartService = cartService;
             _orderService = orderService;
@@ -20,7 +21,7 @@ namespace Mango.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> CartIndex()
         {
-            if(!User.Identity.IsAuthenticated)
+            if (!User.Identity.IsAuthenticated)
             {
                 return RedirectToAction("Login", "Auth");
             }
@@ -29,7 +30,19 @@ namespace Mango.Web.Controllers
 
         public async Task<IActionResult> Confirmation(int orderId)
         {
-            return View(orderId);
+            var response = await _orderService.ValidateStripeSession(orderId);
+            if(response != null && response.IsSuccess)
+            {
+                TempData["Success"] = response.Message;
+                string? responseToString = Convert.ToString(response.Result);
+                OrderHeaderDto? orderHeader = JsonConvert.DeserializeObject<OrderHeaderDto>(responseToString);
+                if(orderHeader.Status == SD.Status_Approved)
+                {
+                    return View(orderId);
+                }
+            }
+            
+            return View(400);
         }
         [HttpGet]
         public async Task<IActionResult> CartCheckOut()
@@ -47,18 +60,30 @@ namespace Mango.Web.Controllers
 
             ResponsesDto? response = await _orderService.CreateOrder(cart);
             OrderHeaderDto orderHeaderDto = JsonConvert.DeserializeObject<OrderHeaderDto>(Convert.ToString(response.Result));
-            if(response.IsSuccess && response.Result != null)
+            if (response.IsSuccess && response.Result != null)
             {
                 TempData["Success"] = response.Message;
 
-                //Stripe setup
+                var domain = Request.Scheme + "://" + Request.Host.Value + "/";
+
+                StripeRequestDto stripeRequestDto = new()
+                {
+                    ApprovedUrl =  domain + "cart/Confirmation?orderId=" + orderHeaderDto.OrderHeaderId,
+                    CancelUrl = domain + "cart/CartCheckOut",
+                    OrderHeader = orderHeaderDto,
+                };
+
+                var stripeResponse = await _orderService.CreateStripeSession(stripeRequestDto);
+                StripeRequestDto StripeResult = JsonConvert.DeserializeObject<StripeRequestDto>(Convert.ToString(stripeResponse.Result));
+                return Redirect(StripeResult.StripeSessionUrl);
+
             }
             else
             {
                 TempData["Error"] = response.Message;
                 return View(cart);
             }
-                return View();
+            return View();
 
         }
 

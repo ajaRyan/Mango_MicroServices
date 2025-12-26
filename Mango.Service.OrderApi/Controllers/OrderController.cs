@@ -7,6 +7,8 @@ using Mango.Service.OrderApi.Utility;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Stripe;
+using Stripe.Checkout;
 
 namespace Mango.Service.OrderApi.Controllers
 {
@@ -36,12 +38,12 @@ namespace Mango.Service.OrderApi.Controllers
                 var orderHeaderDto = _mapper.Map<OrderHeaderDto>(cartDto.CartHeader);
                 //Buat List Of Objecy OrderDetailsDto dengan Data form Body cartDto.cartDetails
                 var orderDetailsDto = _mapper.Map<IEnumerable<OrderDetailsDto>>(cartDto.CartDetails);
-                
+
                 //Data yang gak otomatis automapper -> Isi Manual HardCode
                 orderHeaderDto.OrderTime = DateTime.Now;
                 orderHeaderDto.Status = SD.Status_Pending;
                 orderHeaderDto.OrderDetails = orderDetailsDto;
-                
+
                 //Buat Objecty OrderHeader Non Dto
                 var orderHeader = _mapper.Map<OrderHeader>(orderHeaderDto);
                 //Add object order Header ke DB
@@ -56,11 +58,108 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.Message = "Order Created";
 
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 _response.Result = false;
                 _response.Message = ex.Message;
-               
+
+            }
+            return _response;
+        }
+        [Authorize]
+        [HttpPost("CreateStripeSession")]
+        public async Task<ResponsesDto> CreateStripeSession(StripeRequestDto stripeRequestDto)
+        {
+            try
+            {
+
+                var options = new Stripe.Checkout.SessionCreateOptions
+                {
+                    SuccessUrl = stripeRequestDto.ApprovedUrl,
+                    CancelUrl = stripeRequestDto.CancelUrl,
+                    LineItems = new List<Stripe.Checkout.SessionLineItemOptions>(),
+                    Mode = "payment",
+
+                };
+
+                var DiscountsObj = new List<SessionDiscountOptions>
+                {
+                    new SessionDiscountOptions
+                    {
+                        Coupon = stripeRequestDto.OrderHeader.CouponCode
+                    }
+                };
+
+                foreach (var item in stripeRequestDto.OrderHeader.OrderDetails)
+                {
+                    var sessionLineItem = new SessionLineItemOptions
+                    {
+                        PriceData = new SessionLineItemPriceDataOptions
+                        {
+                            UnitAmount = (long)(item.ProductPrice * 100),
+                            Currency = "usd",
+                            ProductData = new SessionLineItemPriceDataProductDataOptions
+                            {
+                                Name = item.ProductName,
+                            }
+                        },
+                        Quantity = item.Count
+                    };
+                    options.LineItems.Add(sessionLineItem);
+
+                }
+                if (stripeRequestDto.OrderHeader.Discount > 0)
+                {
+                    options.Discounts = DiscountsObj;
+                }
+
+                var service = new SessionService();
+                Session session = service.Create(options);
+
+                stripeRequestDto.StripeSessionUrl = session.Url;
+                OrderHeader orderHeader = _db.OrderHeader.First(u => u.OrderHeaderId == stripeRequestDto.OrderHeader.OrderHeaderId);
+                orderHeader.StripeSessionId = session.Id;
+                _db.SaveChanges();
+
+                _response.Result = stripeRequestDto;
+            }
+            catch (Exception ex)
+            {
+                _response.Result = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+        }
+        [Authorize]
+        [HttpPost("ValidateStripeSession/{orderHeaderId:int}")]
+        public async Task<ResponsesDto> ValidateStripeSession(int orderHeaderId)
+        {
+            try
+            {
+
+                OrderHeader orderHeader = _db.OrderHeader.First(u => u.OrderHeaderId == orderHeaderId);
+
+                var service = new SessionService();
+                Session session = service.Get(orderHeader.StripeSessionId);
+
+                var paymentIntentService = new PaymentIntentService();
+                PaymentIntent paymentIntent = paymentIntentService.Get(session.PaymentIntentId);
+
+                if (paymentIntent.Status.ToLower() == "succeeded")
+                {
+                    orderHeader.Status = SD.Status_Approved;
+                    orderHeader.PaymentIntentId = paymentIntent.Id;
+                    _db.SaveChanges();
+
+                    _response.Result = _mapper.Map<OrderHeaderDto>(orderHeader);
+                }
+
+              
+            }
+            catch (Exception ex)
+            {
+                _response.Result = false;
+                _response.Message = ex.Message;
             }
             return _response;
         }
