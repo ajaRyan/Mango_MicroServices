@@ -22,5 +22,24 @@ namespace Mango.Web.Services
                 Url = SD.OrderAPIBase + "/api/orderApi/CreateOrder"
             });
         }
+
+        public Task<ResponsesDto?> CreateStripeSession(StripeRequestDto stripeRequestDto)
+        {
+            return _baseService.SendAsync(new RequestDto
+            {
+                ApiType = SD.ApiType.POST,
+                Data = stripeRequestDto,
+                Url = SD.OrderAPIBase + "/api/orderApi/CreateStripeSession"
+            });
+        }
+
+        public Task<ResponsesDto?> ValidateStripeSession(int orderHeaderId)
+        {
+            return _baseService.SendAsync(new RequestDto
+            {
+                ApiType = SD.ApiType.POST,
+                Url = SD.OrderAPIBase + "/api/orderApi/ValidateStripeSession/" + orderHeaderId
+            });
+        }
     }
 }
