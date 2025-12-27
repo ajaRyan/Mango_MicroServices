@@ -5,9 +5,12 @@ namespace Mango.Web.Services.IServices
 {
     public interface IOrderService
     {
-        Task<ResponsesDto?> CreateOrder (ShoppingCartDto cartDto);
-        Task<ResponsesDto?> CreateStripeSession (StripeRequestDto stripeRequestDto);
-        Task<ResponsesDto?> ValidateStripeSession(int orderHeaderId);
+        Task<ResponsesDto?> GetAllOrderAsync (string userId);
+        Task<ResponsesDto?> GetOrderAsync (int orderId);
+        Task<ResponsesDto?> CreateOrderAsync (ShoppingCartDto cartDto);
+        Task<ResponsesDto?> CreateStripeSessionAsync (StripeRequestDto stripeRequestDto);
+        Task<ResponsesDto?> ValidateStripeSessionAsync(int orderHeaderId);
+        Task<ResponsesDto?> UpdateOrderStatusAsync(int orderId, string status);
 
     }
 }

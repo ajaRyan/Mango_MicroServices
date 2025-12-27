@@ -2,6 +2,7 @@
 using Mango.Web.Models;
 using Mango.Web.Services.IServices;
 using Mango.Web.Utility;
+using System.Net.NetworkInformation;
 
 namespace Mango.Web.Services
 {
@@ -13,7 +14,7 @@ namespace Mango.Web.Services
             _baseService = baseService;
         }
 
-        public Task<ResponsesDto?> CreateOrder(ShoppingCartDto cartDto)
+        public Task<ResponsesDto?> CreateOrderAsync(ShoppingCartDto cartDto)
         {
             return _baseService.SendAsync(new RequestDto
             {
@@ -23,7 +24,7 @@ namespace Mango.Web.Services
             });
         }
 
-        public Task<ResponsesDto?> CreateStripeSession(StripeRequestDto stripeRequestDto)
+        public Task<ResponsesDto?> CreateStripeSessionAsync(StripeRequestDto stripeRequestDto)
         {
             return _baseService.SendAsync(new RequestDto
             {
@@ -33,7 +34,35 @@ namespace Mango.Web.Services
             });
         }
 
-        public Task<ResponsesDto?> ValidateStripeSession(int orderHeaderId)
+        public Task<ResponsesDto?> GetAllOrderAsync(string userId)
+        {
+            return _baseService.SendAsync(new RequestDto
+            {
+                ApiType = SD.ApiType.GET,
+                Url = SD.OrderAPIBase + "/api/orderApi/GetOrders/" + userId
+            });
+        }
+
+        public Task<ResponsesDto?> GetOrderAsync(int orderId)
+        {
+            return _baseService.SendAsync(new RequestDto
+            {
+                ApiType = SD.ApiType.GET,
+                Url = SD.OrderAPIBase + "/api/orderApi/GetOrder/" + orderId
+            });
+        }
+
+        public Task<ResponsesDto?> UpdateOrderStatusAsync(int orderId, string status)
+        {
+            return _baseService.SendAsync(new RequestDto
+            {
+                ApiType = SD.ApiType.POST,
+                Data = status,
+                Url = SD.OrderAPIBase + "/api/orderApi/UpdateOrderStatus/" + orderId
+            });
+        }
+
+        public Task<ResponsesDto?> ValidateStripeSessionAsync(int orderHeaderId)
         {
             return _baseService.SendAsync(new RequestDto
             {

@@ -98,7 +98,7 @@ namespace Mango.Service.ProductApi.Controllers
         [HttpPost]
         [Authorize(Roles = "ADMIN")]
 
-        public ResponsesDto CreateProduct([FromBody] ProductDto productDto)
+        public ResponsesDto CreateProduct( ProductDto productDto)
         {
             try
             {
@@ -106,14 +106,35 @@ namespace Mango.Service.ProductApi.Controllers
                 _Db.Products.Add(newProduct);
                 _Db.SaveChanges();
                 _Response.Result = _Mapper.Map<ProductDto>(newProduct);
-                return _Response;
+
+                if (productDto.Image != null)
+                {
+                    var fileName = newProduct.ProductId.ToString() + Path.GetExtension(productDto.Image.FileName);
+                    string filePath = @"wwwroot\ProductImages\" + fileName;
+                    var fileDirectory = Path.Combine(Directory.GetCurrentDirectory(), filePath);
+
+                    using (var stream = new FileStream(fileDirectory, FileMode.Create))
+                    {
+                        productDto.Image.CopyTo(stream);
+                    }
+
+                    var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}";
+                    newProduct.ImageUrl = baseUrl + "/ProductImages/" + fileName;
+                    newProduct.ImageLocalPath = filePath;
+                }
+                else
+                {
+                    newProduct.ImageUrl = "https://placehold.co/603x403";
+                }
+                _Db.Products.Update(newProduct);
+                _Db.SaveChanges();
             }
             catch (Exception ex)
             {
                 _Response.IsSuccess = false;
                 _Response.Message = ex.Message;
-                return _Response;
             }
+            return _Response;
         }
         [HttpDelete]
         [Route("{id:int}")]

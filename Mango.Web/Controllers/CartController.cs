@@ -30,7 +30,7 @@ namespace Mango.Web.Controllers
 
         public async Task<IActionResult> Confirmation(int orderId)
         {
-            var response = await _orderService.ValidateStripeSession(orderId);
+            var response = await _orderService.ValidateStripeSessionAsync(orderId);
             if(response != null && response.IsSuccess)
             {
                 TempData["Success"] = response.Message;
@@ -58,7 +58,7 @@ namespace Mango.Web.Controllers
             cart.CartHeader.Email = cartDto.CartHeader.Email;
             cart.CartHeader.Phone = cartDto.CartHeader.Phone;
 
-            ResponsesDto? response = await _orderService.CreateOrder(cart);
+            ResponsesDto? response = await _orderService.CreateOrderAsync(cart);
             OrderHeaderDto orderHeaderDto = JsonConvert.DeserializeObject<OrderHeaderDto>(Convert.ToString(response.Result));
             if (response.IsSuccess && response.Result != null)
             {
@@ -73,7 +73,7 @@ namespace Mango.Web.Controllers
                     OrderHeader = orderHeaderDto,
                 };
 
-                var stripeResponse = await _orderService.CreateStripeSession(stripeRequestDto);
+                var stripeResponse = await _orderService.CreateStripeSessionAsync(stripeRequestDto);
                 StripeRequestDto StripeResult = JsonConvert.DeserializeObject<StripeRequestDto>(Convert.ToString(stripeResponse.Result));
                 return Redirect(StripeResult.StripeSessionUrl);
 

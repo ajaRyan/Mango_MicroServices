@@ -37,8 +37,10 @@ namespace Mango.Service.ProductApi.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ImageLocalPath")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ImageUrl")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<double>("Price")
@@ -58,6 +60,7 @@ namespace Mango.Service.ProductApi.Migrations
                             ProductId = 1,
                             CategoryName = "Appetizer",
                             Description = " Quisque vel lacus ac magna, vehicula sagittis ut non lacus.<br/> Vestibulum arcu turpis, maximus malesuada neque. Phasellus commodo cursus pretium.",
+                            ImageLocalPath = "",
                             ImageUrl = "https://placehold.co/603x403",
                             Price = 15.0,
                             ProductName = "Samosa"
@@ -67,6 +70,7 @@ namespace Mango.Service.ProductApi.Migrations
                             ProductId = 2,
                             CategoryName = "Appetizer",
                             Description = " Quisque vel lacus ac magna, vehicula sagittis ut non lacus.<br/> Vestibulum arcu turpis, maximus malesuada neque. Phasellus commodo cursus pretium.",
+                            ImageLocalPath = "",
                             ImageUrl = "https://placehold.co/602x402",
                             Price = 13.99,
                             ProductName = "Paneer Tikka"
@@ -76,6 +80,7 @@ namespace Mango.Service.ProductApi.Migrations
                             ProductId = 3,
                             CategoryName = "Dessert",
                             Description = " Quisque vel lacus ac magna, vehicula sagittis ut non lacus.<br/> Vestibulum arcu turpis, maximus malesuada neque. Phasellus commodo cursus pretium.",
+                            ImageLocalPath = "",
                             ImageUrl = "https://placehold.co/601x401",
                             Price = 10.99,
                             ProductName = "Sweet Pie"
@@ -85,6 +90,7 @@ namespace Mango.Service.ProductApi.Migrations
                             ProductId = 4,
                             CategoryName = "Entree",
                             Description = " Quisque vel lacus ac magna, vehicula sagittis ut non lacus.<br/> Vestibulum arcu turpis, maximus malesuada neque. Phasellus commodo cursus pretium.",
+                            ImageLocalPath = "",
                             ImageUrl = "https://placehold.co/600x400",
                             Price = 15.0,
                             ProductName = "Pav Bhaji"
