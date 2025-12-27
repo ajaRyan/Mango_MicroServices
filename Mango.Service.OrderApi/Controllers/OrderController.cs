@@ -7,6 +7,7 @@ using Mango.Service.OrderApi.Utility;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Stripe;
 using Stripe.Checkout;
 
@@ -26,6 +27,59 @@ namespace Mango.Service.OrderApi.Controllers
             _mapper = mapper;
             _response = new();
             _productService = productService;
+        }
+
+        [Authorize]
+        [HttpGet("GetOrders")]
+        public async Task<ResponsesDto> Gets(string? userId = "")
+        {
+            try
+            {
+                IEnumerable<OrderHeader> OrderObj = new List<OrderHeader>();
+                if (User.IsInRole(SD.RoleAdmin))
+                {
+                    OrderObj = _db.OrderHeader.Include(u => u.OrderDetails).OrderByDescending(u => u.OrderHeaderId).ToList();
+                }
+                else if (!User.IsInRole(SD.RoleAdmin))
+                {
+                    OrderObj = _db.OrderHeader.Include(u => u.OrderDetails).Where(u => u.UserId == userId).ToList();
+                }
+                else
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to access this resource.";
+                    return _response;
+
+                }
+                _response.Result = _mapper.Map<IEnumerable<OrderHeaderDto>>(OrderObj);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+
+        }
+
+
+        [Authorize]
+        [HttpGet("GetOrder/{orderId:int}")]
+        public async Task<ResponsesDto> Get(int orderId)
+        {
+            try
+            {
+                OrderHeader? OrderObj = new OrderHeader();
+                OrderObj =  _db.OrderHeader.Include(u => u.OrderDetails).FirstOrDefault(u => u.OrderHeaderId == orderId);
+                _response.Result = _mapper.Map<OrderHeaderDto>(OrderObj);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+
         }
 
         [Authorize]
@@ -66,6 +120,7 @@ namespace Mango.Service.OrderApi.Controllers
             }
             return _response;
         }
+
         [Authorize]
         [HttpPost("CreateStripeSession")]
         public async Task<ResponsesDto> CreateStripeSession(StripeRequestDto stripeRequestDto)
@@ -130,6 +185,7 @@ namespace Mango.Service.OrderApi.Controllers
             }
             return _response;
         }
+
         [Authorize]
         [HttpPost("ValidateStripeSession/{orderHeaderId:int}")]
         public async Task<ResponsesDto> ValidateStripeSession(int orderHeaderId)
@@ -154,7 +210,51 @@ namespace Mango.Service.OrderApi.Controllers
                     _response.Result = _mapper.Map<OrderHeaderDto>(orderHeader);
                 }
 
-              
+
+            }
+            catch (Exception ex)
+            {
+                _response.Result = false;
+                _response.Message = ex.Message;
+            }
+            return _response;
+        }
+
+        [Authorize]
+        [HttpPost("UpdateOrderStatus/{orderId:int}")]
+        public async Task<ResponsesDto> UpdateOrderStatus(int orderId, [FromBody] string newStatus)
+        {
+            try
+            {
+                OrderHeader orderHeader = _db.OrderHeader.First(u => u.OrderHeaderId == orderId);
+                if (orderHeader != null)
+                {
+                    if (newStatus == SD.Status_Cancelled)
+                    {
+                        var option = new RefundCreateOptions()
+                        {
+                            Reason = RefundReasons.RequestedByCustomer,
+                            PaymentIntent = orderHeader.PaymentIntentId
+                        };
+                        var service = new RefundService();
+                        Refund refund = service.Create(option);
+
+                        orderHeader.Status = SD.Status_Refund;
+                    }
+                    else
+                    {
+                        orderHeader.Status = newStatus;
+
+                    }
+                    _db.OrderHeader.Update(orderHeader);
+                    _db.SaveChanges();
+                }
+                else
+                {
+                    _response.Result = false;
+                    _response.Message = "Order Not Found";
+                    return _response;
+                }
             }
             catch (Exception ex)
             {
