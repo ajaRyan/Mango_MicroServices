@@ -17,7 +17,7 @@ namespace Mango.Service.OrderApi.Controllers
     [ApiController]
     public class OrderController : ControllerBase
     {
-        private readonly IMapper _mapper;
+        private readonly IMapper _mapper;   
         private readonly ResponsesDto _response;
         private readonly IProductService _productService;
         private readonly ApplicationDbContext _db;
@@ -31,7 +31,7 @@ namespace Mango.Service.OrderApi.Controllers
 
         [Authorize]
         [HttpGet("GetOrders")]
-        public async Task<ResponsesDto> Gets(string? userId = "")
+        public async Task<ResponsesDto> Gets([FromQuery]string? userId = "")
         {
             try
             {

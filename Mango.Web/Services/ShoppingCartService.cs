@@ -20,7 +20,7 @@ namespace Mango.Web.Services
             {
                 ApiType = ApiType.POST,
                 Data = shoppingCartDto,
-                Url = SD.ShoppingCartApiBase + "/api/CartApi/ApplyCoupon"
+                Url = SD.ShoppingCartApiBase + "/api/cart/ApplyCoupon"
             });
         }
 
@@ -29,8 +29,9 @@ namespace Mango.Web.Services
             return await _baseService.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.GET,
-                Url = SD.ShoppingCartApiBase + "/api/CartApi/GetCart/" + userId
+                Url = SD.ShoppingCartApiBase + "/api/cart/" + userId
             });
+        
         }
 
         public async Task<ResponsesDto?> RemoveCouponAsync(ShoppingCartDto shoppingCartDto)
@@ -39,7 +40,7 @@ namespace Mango.Web.Services
             {
                 ApiType = ApiType.POST,
                 Data = shoppingCartDto,
-                Url = SD.ShoppingCartApiBase + "/api/CartApi/RemoveCoupon"
+                Url = SD.ShoppingCartApiBase + "/api/Cart/RemoveCoupon"
             });
         }
 
@@ -48,7 +49,7 @@ namespace Mango.Web.Services
             return await _baseService.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.POST,
-                Url = SD.ShoppingCartApiBase + "/api/CartApi/RemoveCart/" + cartDetailsId
+                    Url = SD.ShoppingCartApiBase + "/api/cart/RemoveCart/" + cartDetailsId
             });
         }
 
@@ -57,7 +58,7 @@ namespace Mango.Web.Services
             return await _baseService.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.POST,
-                Url = SD.ShoppingCartApiBase + "/api/CartApi/CartUpsert",
+                Url = SD.ShoppingCartApiBase + "/api/cart/CartUpsert",
                 Data = shoppingCartDto
             });
         }

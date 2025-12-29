@@ -31,17 +31,17 @@ namespace Mango.Web.Controllers
         public async Task<IActionResult> Confirmation(int orderId)
         {
             var response = await _orderService.ValidateStripeSessionAsync(orderId);
-            if(response != null && response.IsSuccess)
+            if (response != null && response.IsSuccess)
             {
                 TempData["Success"] = response.Message;
                 string? responseToString = Convert.ToString(response.Result);
                 OrderHeaderDto? orderHeader = JsonConvert.DeserializeObject<OrderHeaderDto>(responseToString);
-                if(orderHeader.Status == SD.Status_Approved)
+                if (orderHeader.Status == SD.Status_Approved)
                 {
                     return View(orderId);
                 }
             }
-            
+
             return View(400);
         }
         [HttpGet]
@@ -68,7 +68,7 @@ namespace Mango.Web.Controllers
 
                 StripeRequestDto stripeRequestDto = new()
                 {
-                    ApprovedUrl =  domain + "cart/Confirmation?orderId=" + orderHeaderDto.OrderHeaderId,
+                    ApprovedUrl = domain + "cart/Confirmation?orderId=" + orderHeaderDto.OrderHeaderId,
                     CancelUrl = domain + "cart/CartCheckOut",
                     OrderHeader = orderHeaderDto,
                 };
@@ -83,7 +83,6 @@ namespace Mango.Web.Controllers
                 TempData["Error"] = response.Message;
                 return View(cart);
             }
-            return View();
 
         }
 
@@ -92,6 +91,12 @@ namespace Mango.Web.Controllers
         {
             var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
             ResponsesDto? response = await _cartService.ApplyCouponAsync(shoppingCartDto);
+
+            if (response.IsSuccess == false)
+            {
+                TempData["Error"] = response.Message;
+                return RedirectToAction(nameof(CartIndex));
+            }
 
             if (response != null && response.IsSuccess)
             {
@@ -134,13 +139,17 @@ namespace Mango.Web.Controllers
         [HttpGet]
         private async Task<ShoppingCartDto> GetCartByUserID()
         {
-            var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value; ;
+            var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
             ResponsesDto response = await _cartService.GetCartByUserIdAsync(id);
 
             if (response != null && response.IsSuccess)
             {
-                ShoppingCartDto cart = JsonConvert.DeserializeObject<ShoppingCartDto>(Convert.ToString(response.Result));
+                ShoppingCartDto? cart = JsonConvert.DeserializeObject<ShoppingCartDto>(Convert.ToString(response.Result));
                 return cart;
+            }
+            else
+            {
+                TempData["Error"] = response.Message;
             }
             return new ShoppingCartDto();
         }

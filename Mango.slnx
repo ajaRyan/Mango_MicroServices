@@ -2,7 +2,9 @@
   <Folder Name="/FrontEnd/">
     <Project Path="Mango.Web/Mango.Web.csproj" Id="c4ba429b-5da7-4b9e-84a1-832f53573309" />
   </Folder>
-  <Folder Name="/Gateaway/" />
+  <Folder Name="/Gateaway/">
+    <Project Path="Mango.GateAwaySolution/Mango.GateAwaySolution.csproj" Id="e33670dd-82f1-45b9-a3e6-464bfdc9a958" />
+  </Folder>
   <Folder Name="/Integration/" />
   <Folder Name="/Services/">
     <Project Path="Mango.Service.AuthApi/Mango.Service.AuthApi.csproj" Id="8edb8212-a28f-4465-8caa-2bc05033a05f" />
