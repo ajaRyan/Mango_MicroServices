@@ -30,13 +30,20 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             _couponService = couponService;
         }
 
-        [HttpGet("GetCart/{userId}")]
-        public async Task<ResponsesDto> GetCart(string userId)
+        [HttpGet("cart/{userId}")]
+        public async Task<ResponsesDto> GetCart([FromRoute] string userId)
         {
             try
             {
                 //Cari CartHeader berdasarkan userId
                 CartHeader? cartHeader = await _db.CartHeaders.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
+                if (cartHeader == null)
+                {
+                    _response.Message = StatusCodes.Status204NoContent.ToString();
+                    _response.IsSuccess = false;
+                    _response.Result = null;
+                    return _response;
+                }
                 //Create Object ShoppingCartDto baru
                 ShoppingCartDto cartDto = new()
                 {
@@ -83,6 +90,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             }
             return _response;
         }
+
 
         [HttpPost("CartUpsert")]
         public async Task<ResponsesDto> CartUpsert([FromBody] ShoppingCartDto cartDto)
@@ -146,7 +154,8 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             return _response;
         }
 
-        [HttpPost("RemoveCart/{cartDetailsId}")]
+
+        [HttpPost("RemoveCart/{cartDetailsId:int}")]
         public async Task<ResponsesDto> RemoveCartDetails([FromBody] int cartdDetailsId)
         {
             try
@@ -174,17 +183,28 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             }
             return _response;
         }
+
+
         [HttpPost("ApplyCoupon")]
         public async Task<ResponsesDto> ApplyCoupon([FromBody] ShoppingCartDto cartDto)
         {
             try
             {
                 var cartHeaderFromDb = await _db.CartHeaders.FirstAsync(u => u.UserId == cartDto.CartHeader.UserId);
-                cartHeaderFromDb.CouponCode = cartDto.CartHeader.CouponCode;
-                _db.CartHeaders.Update(cartHeaderFromDb);
-                await _db.SaveChangesAsync();
-                _response.Result = true;
-                _response.Message = "Added Coupon";
+                CouponDto validateCoupon = await _couponService.GetCoupon(cartDto.CartHeader.CouponCode);
+                if (!string.IsNullOrEmpty(validateCoupon.CouponCode))
+                {
+                    cartHeaderFromDb.CouponCode = cartDto.CartHeader.CouponCode;
+                    _db.CartHeaders.Update(cartHeaderFromDb);
+                    await _db.SaveChangesAsync();
+                    _response.Result = true;
+                    _response.Message = "Added Coupon";
+                }
+                else
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Invalid Coupon";
+                }
             }
             catch (Exception ex)
             {
@@ -193,6 +213,8 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             }
             return _response;
         }
+
+
         [HttpPost("RemoveCoupon")]
         public async Task<ResponsesDto> RemoveCoupon([FromBody] ShoppingCartDto cartDto)
         {
@@ -212,6 +234,8 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             }
             return _response;
         }
+
+
 
     }
 }

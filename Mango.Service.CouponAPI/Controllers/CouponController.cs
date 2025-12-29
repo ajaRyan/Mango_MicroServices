@@ -21,7 +21,7 @@ namespace Mango.Service.CouponAPI.Controllers
         {
             _Db = Db;
             _response = new ResponsesDto();
-            _mapper = mapper;
+            _mapper = mapper;        
         }
 
         /// <summary>
@@ -29,7 +29,7 @@ namespace Mango.Service.CouponAPI.Controllers
         /// </summary>
         /// <param name="id"></param>
         /// <returns>the retun should be Coupon or Null if the input/filter result is null/none</returns>
-        [HttpGet("GetById/{id:int}")]
+        [HttpGet("{id:int}")]
         public ResponsesDto Get(int id)
         {
             try
@@ -66,7 +66,8 @@ namespace Mango.Service.CouponAPI.Controllers
             return _response;
         }
 
-        [HttpGet("GetCouponByCode/{code}")]
+
+        [HttpGet("code/{code}")]
         public ResponsesDto GetCouponByCode(string code)
         {
             try
@@ -117,6 +118,8 @@ namespace Mango.Service.CouponAPI.Controllers
             }
             return _response;
         }
+
+
         [HttpPut]
         [Authorize(Roles = "ADMIN")]
         public ResponsesDto Put([FromBody] CouponDto couponDto)
@@ -137,10 +140,11 @@ namespace Mango.Service.CouponAPI.Controllers
             }
             return _response;
         }
+
+
         //[HttpDelete("Delete/{id:int}")]
         //[Route("{id:int}")]
-        [HttpDelete]
-        [Route("{id:int}")]
+        [HttpDelete("{id:int}")]
         [Authorize(Roles = "ADMIN")]
         public ResponsesDto Delete(int id)
         {

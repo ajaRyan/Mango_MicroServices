@@ -90,17 +90,26 @@ namespace Mango.Web.Controllers
         [HttpGet]
         public IActionResult ProductEdit(int ProductId)
         {
-            ResponsesDto? response = _productService.GetProductByIdAsync(ProductId).Result;
-            if (response != null && response.IsSuccess)
+            if (ModelState.IsValid)
             {
-                var Result = Convert.ToString(response.Result);
-                var product = Newtonsoft.Json.JsonConvert.DeserializeObject<ProductDto>(Result);
-                return View(product);
+                ResponsesDto? response = _productService.GetProductByIdAsync(ProductId).Result;
+                if (response != null && response.IsSuccess)
+                {
+                    var Result = Convert.ToString(response.Result);
+                    var product = Newtonsoft.Json.JsonConvert.DeserializeObject<ProductDto>(Result);
+                    return View(product);
+                }
+                else
+                {
+                    TempData["Error"] = response?.Message;
+                }
             }
             else
             {
-                TempData["Error"] = response?.Message;
+                TempData["Error"] = "Model State Invalid";
+                return View();
             }
+
             return RedirectToAction(nameof(ProductIndex));
         }
         [HttpPost]

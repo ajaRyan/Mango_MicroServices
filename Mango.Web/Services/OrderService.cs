@@ -20,7 +20,7 @@ namespace Mango.Web.Services
             {
                 ApiType = SD.ApiType.POST,
                 Data = cartDto,
-                Url = SD.OrderAPIBase + "/api/orderApi/CreateOrder"
+                Url = SD.OrderAPIBase + "/api/order/CreateOrder"
             });
         }
 
@@ -30,7 +30,7 @@ namespace Mango.Web.Services
             {
                 ApiType = SD.ApiType.POST,
                 Data = stripeRequestDto,
-                Url = SD.OrderAPIBase + "/api/orderApi/CreateStripeSession"
+                Url = SD.OrderAPIBase + "/api/order/CreateStripeSession"
             });
         }
 
@@ -39,7 +39,7 @@ namespace Mango.Web.Services
             return _baseService.SendAsync(new RequestDto
             {
                 ApiType = SD.ApiType.GET,
-                Url = SD.OrderAPIBase + "/api/orderApi/GetOrders/" + userId
+                Url = SD.OrderAPIBase + "/api/order/GetOrders/" + userId
             });
         }
 
@@ -48,7 +48,7 @@ namespace Mango.Web.Services
             return _baseService.SendAsync(new RequestDto
             {
                 ApiType = SD.ApiType.GET,
-                Url = SD.OrderAPIBase + "/api/orderApi/GetOrder/" + orderId
+                Url = SD.OrderAPIBase + "/api/order/GetOrder/" + orderId
             });
         }
 
@@ -58,7 +58,7 @@ namespace Mango.Web.Services
             {
                 ApiType = SD.ApiType.POST,
                 Data = status,
-                Url = SD.OrderAPIBase + "/api/orderApi/UpdateOrderStatus/" + orderId
+                Url = SD.OrderAPIBase + "/api/order/UpdateOrderStatus/" + orderId
             });
         }
 
@@ -67,7 +67,7 @@ namespace Mango.Web.Services
             return _baseService.SendAsync(new RequestDto
             {
                 ApiType = SD.ApiType.POST,
-                Url = SD.OrderAPIBase + "/api/orderApi/ValidateStripeSession/" + orderHeaderId
+                Url = SD.OrderAPIBase + "/api/order/ValidateStripeSession/" + orderHeaderId
             });
         }
     }
