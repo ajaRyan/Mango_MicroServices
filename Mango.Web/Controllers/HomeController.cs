@@ -50,7 +50,7 @@ namespace Mango.Web.Controllers
             TempData["Error"] = response.Message;
             return RedirectToAction(nameof(Index));
         }
-        [HttpGet]
+        [HttpPost]
         [ActionName("ProductDetail")]
         public async Task<IActionResult> ProductDetail(ProductDto productDto)
         {
@@ -76,7 +76,7 @@ namespace Mango.Web.Controllers
             if (response != null && response.IsSuccess)
             {
                 TempData["Success"] = "Product added to cart successfully";
-                RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index));
             }
             else
             {

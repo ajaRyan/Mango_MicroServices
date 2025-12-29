@@ -17,17 +17,17 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.POST,
-                Url = CouponAPIBase + "/api/couponApi",
+                Url = CouponAPIBase + "/api/Coupon",
                 Data = couponDto
             });
         }
 
-        public async Task<ResponsesDto?> DeleteCouponsAsync(int id)
+        public async Task<ResponsesDto?> DeleteCouponsAsync(int Id)
         {
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.DELETE,
-                Url = CouponAPIBase + "/api/couponApi/" + id,
+                Url = CouponAPIBase + "/api/Coupon/" + Id,
             });
         }
 
@@ -36,7 +36,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.GET,
-                Url = CouponAPIBase + "/api/couponApi",
+                Url = CouponAPIBase + "/api/Coupon",
             });
         }
 
@@ -45,7 +45,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.GET,
-                Url = CouponAPIBase + "/api/couponApi/GetCouponByCode/" + couponCode,
+                Url = CouponAPIBase + "/api/Coupon/code/" + couponCode,
             });
         }
 
@@ -54,7 +54,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.GET,
-                Url = CouponAPIBase + "/api/couponApi/GetById/" + id,
+                Url = CouponAPIBase + "/api/Coupon/" + id,
             });
         }
 
@@ -63,7 +63,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto()
             {
                 ApiType = ApiType.PUT,
-                Url = CouponAPIBase + "/api/couponApi",
+                Url = CouponAPIBase + "/api/Coupon",
                 Data = couponDto
             });
         }

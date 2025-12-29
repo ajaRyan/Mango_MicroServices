@@ -47,7 +47,8 @@ builder.Services.AddSwaggerGen(option =>
     });
 });
 # endregion
-
+Stripe.StripeConfiguration.ApiKey =
+    builder.Configuration.GetSection("Stripe:SecretKey").Get<string>();
 # region Database Configuration
 //Configuring SQL Server Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>

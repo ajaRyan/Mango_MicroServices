@@ -18,7 +18,8 @@ namespace Mango.Web.Services
             {
                 ApiType = SD.ApiType.POST,
                 Data = productDto,
-                Url = SD.ProductAPIBase + "/api/productApi"
+                Url = SD.ProductAPIBase + "/api/product",
+                ContentType = SD.ContentType.MultipartFormData
             });
         }
 
@@ -27,7 +28,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto
             {
                 ApiType = SD.ApiType.DELETE,
-                Url = SD.ProductAPIBase + "/api/productApi/" + id
+                Url = SD.ProductAPIBase + "/api/product/" + id
             });
         }
 
@@ -36,7 +37,7 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto
             {
                 ApiType = SD.ApiType.GET,
-                Url = SD.ProductAPIBase + "/api/productApi"
+                Url = SD.ProductAPIBase + "/api/product"
             });
         }
 
@@ -46,19 +47,11 @@ namespace Mango.Web.Services
             {
                 ApiType = SD.ApiType.GET,
                 Data = id,
-                Url = SD.ProductAPIBase + "/api/productApi/GetById/" + id
+                Url = SD.ProductAPIBase + "/api/product/" + id
             });
         }
 
-        public async Task<ResponsesDto?> GetProductByNameAsync(string productName)
-        {
-            return await _baseServices.SendAsync(new RequestDto
-            {
-                ApiType = SD.ApiType.GET,
-                Data = productName,
-                Url = SD.ProductAPIBase + "/api/productApi/GetByName/" + productName
-            });
-        }
+  
 
         public async Task<ResponsesDto?> UpdateProductsAsync(ProductDto productDto)
         {
@@ -66,7 +59,8 @@ namespace Mango.Web.Services
             {
                 ApiType = SD.ApiType.PUT,
                 Data = productDto,
-                Url = SD.ProductAPIBase + "/api/productApi"
+                Url = SD.ProductAPIBase + "/api/product",
+                ContentType = SD.ContentType.MultipartFormData
             });
         }
     }

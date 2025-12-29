@@ -40,26 +40,64 @@ namespace Mango.Web.Services
 
                 //Membuat instance HttpRequestMessage dan Set header Accept ke application/json
                 HttpRequestMessage message = new HttpRequestMessage();
-                message.Headers.Add("Accept", "application/json");
+                if (requestDto.ContentType == SD.ContentType.MultipartFormData)
+                {
+                    message.Headers.Add("Accept", "*/*");
+                }
+                else
+                {
+                    message.Headers.Add("Accept", "application/json");
+                }
 
                 // NOTE: Add auth header here if token/authorization is required, e.g.:
                 // message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                if(withBearer)
+                if (withBearer)
                 {
                     var token = _tokenProvider.GetToken();
                     message.Headers.Add("Authorization", $"Bearer {token}");
                 }
-
-                // Mengisi Target Url kemana request akan dikirim
-                message.RequestUri = new Uri(requestDto.Url);
-
-                // Kalau Request memiliki data Body berarti Post/Put/Delete
-                if (requestDto.Data != null)
+                if (requestDto.ContentType == SD.ContentType.MultipartFormData)
                 {
-                    //Lakukan serialisasi data ke JSON dan masukkan ke content request
-                    message.Content = new StringContent(JsonConvert.SerializeObject(requestDto.Data), Encoding.UTF8, "application/json");
-                    
+                    var content = new MultipartFormDataContent();
+                    foreach (var prop in requestDto.Data.GetType().GetProperties())
+                    {
+                        var propValue = prop.GetValue(requestDto.Data);
+                        if (propValue is FormFile)
+                        {
+                            var value = propValue as FormFile;
+                            if (value != null)
+                            {
+                                var fileContent = new StreamContent(value.OpenReadStream());
+                                content.Add(fileContent, prop.Name, value.FileName);
+                            }
+                            else
+                            {
+                                content.Add(new StringContent(value == null ? string.Empty : value.ToString()), prop.Name);
+                            }
+                            message.Content = content;
+                        }
+                        else if (propValue != null)
+                        {
+                            content.Add(new StringContent(propValue.ToString()!), prop.Name);
+                        }
+                    }
                 }
+                else
+                {
+                    // Kalau Request memiliki data Body berarti Post/Put/Delete
+                    if (requestDto.Data != null)
+                    {
+                        //Lakukan serialisasi data ke JSON dan masukkan ke content request
+                        message.Content = new StringContent(JsonConvert.SerializeObject(requestDto.Data), Encoding.UTF8, "application/json");
+
+                    }
+                }
+
+
+                    // Mengisi Target Url kemana request akan dikirim
+                    message.RequestUri = new Uri(requestDto.Url);
+
+              
 
                 // Membuat Response Message, Response ini akan menampung response dari API Server
                 HttpResponseMessage? ApiResponse = null;

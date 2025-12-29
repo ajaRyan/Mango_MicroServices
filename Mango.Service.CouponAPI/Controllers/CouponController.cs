@@ -21,7 +21,7 @@ namespace Mango.Service.CouponAPI.Controllers
         {
             _Db = Db;
             _response = new ResponsesDto();
-            _mapper = mapper;
+            _mapper = mapper;        
         }
 
         /// <summary>
@@ -29,7 +29,7 @@ namespace Mango.Service.CouponAPI.Controllers
         /// </summary>
         /// <param name="id"></param>
         /// <returns>the retun should be Coupon or Null if the input/filter result is null/none</returns>
-        [HttpGet("GetById/{id:int}")]
+        [HttpGet("{id:int}")]
         public ResponsesDto Get(int id)
         {
             try
@@ -66,9 +66,9 @@ namespace Mango.Service.CouponAPI.Controllers
             return _response;
         }
 
-        [HttpGet]
-        [Route("GetCouponByCode/{code}")]
-        public ResponsesDto GetByCode(string code)
+
+        [HttpGet("code/{code}")]
+        public ResponsesDto GetCouponByCode(string code)
         {
             try
             {
@@ -94,6 +94,20 @@ namespace Mango.Service.CouponAPI.Controllers
                 Coupon newCoupon = _mapper.Map<Coupon>(couponDto);
                 _Db.Coupons.Add(newCoupon);
                 _Db.SaveChanges();
+
+
+                var options = new Stripe.CouponCreateOptions
+                {
+                    DurationInMonths = 3,
+                    Duration = "repeating",
+                    AmountOff = (long)(couponDto.DiscountAmount * 100),
+                    Name = couponDto.CouponCode,
+                    Currency = "usd",
+                    Id = couponDto.CouponCode,
+                };
+                var service = new Stripe.CouponService();
+                service.Create(options);
+
                 //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {newCoupon}
                 _response.Result = _mapper.Map<CouponDto>(newCoupon);
             }
@@ -104,6 +118,8 @@ namespace Mango.Service.CouponAPI.Controllers
             }
             return _response;
         }
+
+
         [HttpPut]
         [Authorize(Roles = "ADMIN")]
         public ResponsesDto Put([FromBody] CouponDto couponDto)
@@ -124,10 +140,11 @@ namespace Mango.Service.CouponAPI.Controllers
             }
             return _response;
         }
+
+
         //[HttpDelete("Delete/{id:int}")]
         //[Route("{id:int}")]
-        [HttpDelete]
-        [Route("{id:int}")]
+        [HttpDelete("{id:int}")]
         [Authorize(Roles = "ADMIN")]
         public ResponsesDto Delete(int id)
         {
@@ -136,6 +153,10 @@ namespace Mango.Service.CouponAPI.Controllers
                 Coupon coupon = _Db.Coupons.First(u => u.CouponId == id);
                 _Db.Coupons.Remove(coupon);
                 _Db.SaveChanges();
+
+                
+                var service = new Stripe.CouponService();
+                service.Delete(coupon.CouponCode);
             }
             catch (Exception ex)
             {
