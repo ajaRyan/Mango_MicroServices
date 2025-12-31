@@ -1,4 +1,5 @@
 using Mango.Service.AuthApi.Models;
+using Mango.Service.AuthApi.RabbitMQSender;
 using Mango.Service.AuthApi.Services;
 using Mango.Service.AuthApi.Services.IServices;
 using Mango.Service.CouponAPI.Data;
@@ -25,6 +26,7 @@ builder.Services.Configure<JwtOption>(builder.Configuration.GetSection("ApiSetti
 builder.Services.AddIdentity<ApplicationUser,IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
 
 builder.Services.AddScoped<IAuthService,AuthService>();
+builder.Services.AddScoped<IRabbitMQAuthMessageSender,RabbitMQAuthMessageSender>();
 builder.Services.AddScoped<IJwtTokenGenerator,JwtTokenGenerator>();
 builder.Services.AddEndpointsApiExplorer();
 

@@ -1,7 +1,9 @@
 ﻿using Mango.Service.AuthApi.Models.DTO;
+using Mango.Service.AuthApi.RabbitMQSender;
 using Mango.Service.AuthApi.Services.IServices;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.VisualBasic;
 
 namespace Mango.Service.AuthApi.Controllers
 {
@@ -11,11 +13,15 @@ namespace Mango.Service.AuthApi.Controllers
     {
         private readonly IAuthService _authService;
         private readonly ResponsesDto _responsesDto;
+        private readonly IRabbitMQAuthMessageSender _messageBus;
+        private readonly IConfiguration _Conf;
 
-        public AuthenticationController(IAuthService authService)
+        public AuthenticationController(IAuthService authService, IRabbitMQAuthMessageSender rabbitMQAuthMessageSender, IConfiguration configuration)
         {
             _authService = authService;
             _responsesDto = new();
+            _messageBus = rabbitMQAuthMessageSender;
+            _Conf = configuration;
         }
 
         /// <summary>
@@ -37,6 +43,7 @@ namespace Mango.Service.AuthApi.Controllers
                 _responsesDto.Message = errorMessages;
                 return BadRequest(_responsesDto);
             }
+            await _messageBus.SendAuthMessage(registrationRequestDto.Email, _Conf.GetValue<string>("TopicAndQueueName:RegisterUser"));
             //Jika berhasil Return string Kosong yang berarti berhasil
             return Ok(_responsesDto);
         }           

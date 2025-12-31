@@ -9,6 +9,7 @@
   <Folder Name="/Services/">
     <Project Path="Mango.Service.AuthApi/Mango.Service.AuthApi.csproj" Id="8edb8212-a28f-4465-8caa-2bc05033a05f" />
     <Project Path="Mango.Service.CouponAPI/Mango.Service.CouponAPI.csproj" Id="d7116c19-72b7-4d5f-99f4-22f558727c67" />
+    <Project Path="Mango.Service.EmailApi/Mango.Service.EmailApi.csproj" Id="d99bb981-7914-4241-bb4f-21ea1633a87f" />
     <Project Path="Mango.Service.OrderApi/Mango.Service.OrderApi.csproj" Id="192cd80e-3588-43cb-890b-5d2ec20f4c4a" />
     <Project Path="Mango.Service.ProductApi/Mango.Service.ProductApi.csproj" Id="2ac72cad-c27c-4022-9d9b-0fc8672698d0" />
     <Project Path="Mango.Service.ShoppingCartApi/Mango.Service.ShoppingCartApi.csproj" Id="0fc48f65-0652-433d-91df-891a5206f4db" />
