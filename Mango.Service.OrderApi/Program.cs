@@ -83,7 +83,6 @@ if (app.Environment.IsDevelopment())
 }
 Stripe.StripeConfiguration.ApiKey =
     builder.Configuration.GetSection("Stripe:SecretKey").Get<string>();
-Console.WriteLine(builder.Configuration.GetSection("Stripe:SecretKey").Get<string>());
 app.UseHttpsRedirection();
 
 
