@@ -1,6 +1,4 @@
-﻿using AutoMapper;
-using Azure;
-using Mango.Service.ShoppingCartApi.Data;
+﻿using Mango.Service.ShoppingCartApi.Data;
 using Mango.Service.ShoppingCartApi.Models;
 using Mango.Service.ShoppingCartApi.Models.Dto;
 using Mango.Service.ShoppingCartApi.Models.DTO;
@@ -16,14 +14,12 @@ namespace Mango.Service.ShoppingCartApi.Controllers
     [ApiController]
     public class CartsController : ControllerBase
     {
-        private readonly IMapper _mapper;
         private readonly ResponsesDto _response;
         private readonly ApplicationDbContext _db;
         private readonly IProductService _productService;
         private readonly ICouponService _couponService;
-        public CartsController(IMapper mapper, ApplicationDbContext db, IProductService productService, ICouponService couponService)
+        public CartsController(ApplicationDbContext db, IProductService productService, ICouponService couponService)
         {
-            _mapper = mapper;
             _response = new ResponsesDto();
             _db = db;
             _productService = productService;
@@ -44,18 +40,17 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                     _response.Result = null;
                     return _response;
                 }
-                //Create Object ShoppingCartDto baru
                 ShoppingCartDto cartDto = new()
                 {
-                    CartHeader = _mapper.Map<CartHeaderDto>(cartHeader)
+                    CartHeader = cartHeader.ToDto()
                 };
-                //Jika cartHeader tidak null maka cari CartDetails berdasarkan CartHeaderId
                 if (cartHeader != null)
                 {
-                    //Gunakan auto mapper untuk mapping IEnumerable<CartDetails> ke IEnumerable<CartDetailsDto>
-                    //Object Refrence data nya menggunakan Expression
-                    //Expression: cari CartDetails yang CartHeaderId nya sama dengan cartHeader.CartHeaderId
-                    cartDto.CartDetails = _mapper.Map<IEnumerable<CartDetailsDto>>(_db.CartDetails.AsNoTracking().Where(u => u.CartHeaderId == cartHeader.CartHeaderId));
+                    cartDto.CartDetails = _db.CartDetails
+                        .AsNoTracking()
+                        .Where(u => u.CartHeaderId == cartHeader.CartHeaderId)
+                        .Select(d => d.ToDto())
+                        .ToList();
                 }
                 IEnumerable<ProductDto> productList = await _productService.GetProducts();
                 if (cartDto.CartDetails != null)
@@ -103,7 +98,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                     // <--First Time add Product-->
 
                     //Buat Object header baru dengan Mapping
-                    CartHeader newHeader = _mapper.Map<CartHeader>(cartDto.CartHeader);
+                    CartHeader newHeader = cartDto.CartHeader.ToEntity();
                     //Tambahkan ke Database Dulu agar bisa dapat Header ID
                     _db.CartHeaders.Add(newHeader);
                     await _db.SaveChangesAsync();
@@ -112,7 +107,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                     //Note: karna CartDetails di cartDto adalah List maka ambil 1 saja => First()
                     cartDto.CartDetails.First().CartHeaderId = newHeader.CartHeaderId;
                     // Buat object baru CartDetail dengan Mapping dan ambil 1 saja => First();
-                    CartDetails cartDetails = _mapper.Map<CartDetails>(cartDto.CartDetails.First());
+                    CartDetails cartDetails = cartDto.CartDetails.First().ToEntity();
                     _db.CartDetails.Add(cartDetails);
                     await _db.SaveChangesAsync();
 
@@ -128,19 +123,16 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                         // Add Id CartHeaderId secara manual ke model cartDetails
                         //Note: karna CartDetails di cartDto adalah List maka ambil 1 saja => First()
                         cartDto.CartDetails.First().CartHeaderId = checkHeader.CartHeaderId;
-                        // Buat object baru CartDetail dengan Mapping dan ambil 1 saja => First();
-                        CartDetails cartDetails = _mapper.Map<CartDetails>(cartDto.CartDetails.First());
+                        CartDetails cartDetails = cartDto.CartDetails.First().ToEntity();
                         _db.CartDetails.Add(cartDetails);
                         await _db.SaveChangesAsync();
                     }
                     else
                     {
-                        //Found Same Product => Update Details Count
-
                         cartDto.CartDetails.First().Count += checkDetail.Count;
                         cartDto.CartDetails.First().CartHeaderId = checkDetail.CartHeaderId;
                         cartDto.CartDetails.First().CartDetailsId = checkDetail.CartDetailsId;
-                        _db.CartDetails.Update(_mapper.Map<CartDetails>(cartDto.CartDetails.First()));
+                        _db.CartDetails.Update(cartDto.CartDetails.First().ToEntity());
                         await _db.SaveChangesAsync();
 
                     }

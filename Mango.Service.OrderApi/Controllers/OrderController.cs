@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Mango.Service.OrderApi.Data;
+﻿using Mango.Service.OrderApi.Data;
 using Mango.Service.OrderApi.Models;
 using Mango.Service.OrderApi.Models.Dto;
 using Mango.Service.OrderApi.Services.IServices;
@@ -17,14 +16,12 @@ namespace Mango.Service.OrderApi.Controllers
     [ApiController]
     public class OrderController : ControllerBase
     {
-        private readonly IMapper _mapper;   
         private readonly ResponsesDto _response;
         private readonly IProductService _productService;
         private readonly ApplicationDbContext _db;
-        public OrderController(IMapper mapper, IProductService productService, ApplicationDbContext db)
+        public OrderController(IProductService productService, ApplicationDbContext db)
         {
             _db = db;
-            _mapper = mapper;
             _response = new();
             _productService = productService;
         }
@@ -51,7 +48,7 @@ namespace Mango.Service.OrderApi.Controllers
                     return _response;
 
                 }
-                _response.Result = _mapper.Map<IEnumerable<OrderHeaderDto>>(OrderObj);
+                _response.Result = OrderObj.Select(o => o.ToDto()).ToList();
             }
             catch (Exception ex)
             {
@@ -70,8 +67,8 @@ namespace Mango.Service.OrderApi.Controllers
             try
             {
                 OrderHeader? OrderObj = new OrderHeader();
-                OrderObj =  _db.OrderHeader.Include(u => u.OrderDetails).FirstOrDefault(u => u.OrderHeaderId == orderId);
-                _response.Result = _mapper.Map<OrderHeaderDto>(OrderObj);
+                OrderObj = _db.OrderHeader.Include(u => u.OrderDetails).FirstOrDefault(u => u.OrderHeaderId == orderId);
+                _response.Result = OrderObj?.ToDto();
             }
             catch (Exception ex)
             {
@@ -88,18 +85,14 @@ namespace Mango.Service.OrderApi.Controllers
         {
             try
             {
-                //Buat Object OrderHeader Dto dengan data from Body cartDto
-                var orderHeaderDto = _mapper.Map<OrderHeaderDto>(cartDto.CartHeader);
-                //Buat List Of Objecy OrderDetailsDto dengan Data form Body cartDto.cartDetails
-                var orderDetailsDto = _mapper.Map<IEnumerable<OrderDetailsDto>>(cartDto.CartDetails);
+                var orderHeaderDto = cartDto.CartHeader.ToOrderHeaderDto();
+                var orderDetailsDto = cartDto.CartDetails.Select(d => d.ToOrderDetailsDto()).ToList();
 
-                //Data yang gak otomatis automapper -> Isi Manual HardCode
                 orderHeaderDto.OrderTime = DateTime.Now;
                 orderHeaderDto.Status = SD.Status_Pending;
                 orderHeaderDto.OrderDetails = orderDetailsDto;
 
-                //Buat Objecty OrderHeader Non Dto
-                var orderHeader = _mapper.Map<OrderHeader>(orderHeaderDto);
+                var orderHeader = orderHeaderDto.ToEntity();
                 //Add object order Header ke DB
                 await _db.OrderHeader.AddAsync(orderHeader);
                 await _db.SaveChangesAsync();
@@ -207,7 +200,7 @@ namespace Mango.Service.OrderApi.Controllers
                     orderHeader.PaymentIntentId = paymentIntent.Id;
                     _db.SaveChanges();
 
-                    _response.Result = _mapper.Map<OrderHeaderDto>(orderHeader);
+                    _response.Result = orderHeader.ToDto();
                 }
 
 

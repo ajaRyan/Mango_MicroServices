@@ -1,6 +1,4 @@
 
-using AutoMapper;
-using Mango.Service.ShoppingCartApi;
 using Mango.Service.ShoppingCartApi.Data;
 using Mango.Service.ShoppingCartApi.Extention;
 using Mango.Service.ShoppingCartApi.Services;
@@ -68,12 +66,6 @@ builder.Services.AddScoped<ICouponService, CouponService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<BackEndApiAuthenticationHttpClientHandler>();
 
-
-#region Adding AutoMapper Configuration
-IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();
-builder.Services.AddSingleton(mapper);
-builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
-#endregion
 builder.AddAuthentication();
 
 var app = builder.Build();

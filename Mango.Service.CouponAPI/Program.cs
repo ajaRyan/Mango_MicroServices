@@ -1,5 +1,3 @@
-using AutoMapper;
-using Mango.Service.CouponAPI;
 using Mango.Service.CouponAPI.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -55,15 +53,6 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
-# endregion
-
-# region Mapping Configuration for AutoMapper
-//Menambahkan konfigurasi AutoMapper
-IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();
-//Menambahkan instance mapper ke dalam layanan DI
-builder.Services.AddSingleton(mapper);
-//Menambahkan layanan AutoMapper dan memindai assembly saat ini untuk profil pemetaan
-builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
 # endregion
 
 //Menambahkan layanan Authentication dengan JWT Bearer

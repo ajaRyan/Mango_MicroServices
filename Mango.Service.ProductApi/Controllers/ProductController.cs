@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Mango.Service.CouponAPI.Models.DTO;
+﻿using Mango.Service.CouponAPI.Models.DTO;
 using Mango.Service.ProductApi.Data;
 using Mango.Service.ProductApi.Models;
 using Mango.Service.ProductApi.Models.DTO;
@@ -12,12 +11,10 @@ namespace Mango.Service.ProductApi.Controllers
     [Route("api/productApi")]
     public class ProductController : Controller
     {
-        private readonly IMapper _Mapper;
         private readonly ApplicationDbContext _Db;
         private readonly ResponsesDto _Response;
-        public ProductController(IMapper mapper, ApplicationDbContext db)
+        public ProductController(ApplicationDbContext db)
         {
-            _Mapper = mapper;
             _Response = new ResponsesDto();
             _Db = db;
         }
@@ -27,7 +24,7 @@ namespace Mango.Service.ProductApi.Controllers
             try
             {
                 IEnumerable<Product> productList = _Db.Products.ToList();
-                _Response.Result = _Mapper.Map<IEnumerable<ProductDto>>(productList);
+                _Response.Result = productList.Select(p => p.ToDto()).ToList();
                 return _Response;
             }
             catch (Exception ex)
@@ -45,7 +42,7 @@ namespace Mango.Service.ProductApi.Controllers
             try
             {
                 Product product = _Db.Products.First(p => p.ProductId == id);
-                _Response.Result = _Mapper.Map<ProductDto>(product);
+                _Response.Result = product.ToDto();
                 return _Response;
             }
             catch (Exception ex)
@@ -63,7 +60,7 @@ namespace Mango.Service.ProductApi.Controllers
         {
             try
             {
-                Product product = _Mapper.Map<Product>(productDto);
+                Product product = productDto.ToEntity();
                 if (productDto.Image != null)
                 {
                     try
@@ -103,7 +100,7 @@ namespace Mango.Service.ProductApi.Controllers
                 }
                 _Db.Products.Update(product);
                 _Db.SaveChanges();
-                _Response.Result = _Mapper.Map<ProductDto>(product);
+                _Response.Result = product.ToDto();
                 return _Response;
 
             }
@@ -122,10 +119,10 @@ namespace Mango.Service.ProductApi.Controllers
         {
             try
             {
-                Product newProduct = _Mapper.Map<Product>(productDto);
+                Product newProduct = productDto.ToEntity();
                 _Db.Products.Add(newProduct);
                 _Db.SaveChanges();
-                _Response.Result = _Mapper.Map<ProductDto>(newProduct);
+                _Response.Result = newProduct.ToDto();
 
                 if (productDto.Image != null)
                 {

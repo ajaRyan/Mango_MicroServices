@@ -1,19 +1,30 @@
-﻿using AutoMapper;
-using Mango.Service.ProductApi.Models;
+﻿using Mango.Service.ProductApi.Models;
 using Mango.Service.ProductApi.Models.DTO;
 
 namespace Mango.Service.ProductApi
 {
-    public class MappingConfig
+    public static class ProductMapper
     {
-        public static MapperConfiguration RegisterMaps()
+        public static ProductDto ToDto(this Product product) => new()
         {
-            var mappingConfig = new MapperConfiguration(config =>
-            {
-                config.CreateMap<ProductDto, Product>();
-                config.CreateMap<Product, ProductDto>();
-            });
-            return mappingConfig;
-        }
+            ProductId = product.ProductId,
+            ProductName = product.ProductName,
+            Price = product.Price,
+            Description = product.Description,
+            CategoryName = product.CategoryName,
+            ImageUrl = product.ImageUrl,
+            ImageLocalPath = product.ImageLocalPath
+        };
+
+        public static Product ToEntity(this ProductDto dto) => new()
+        {
+            ProductId = dto.ProductId,
+            ProductName = dto.ProductName,
+            Price = dto.Price,
+            Description = dto.Description,
+            CategoryName = dto.CategoryName,
+            ImageUrl = dto.ImageUrl,
+            ImageLocalPath = dto.ImageLocalPath
+        };
     }
 }

@@ -1,6 +1,4 @@
 
-using AutoMapper;
-using Mango.Service.OrderApi;
 using Mango.Service.OrderApi.Data;
 using Mango.Service.OrderApi.Extention;
 using Mango.Service.OrderApi.Services;
@@ -64,12 +62,6 @@ builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<BackEndApiAuthenticationHttpClientHandler>();
 
-
-#region Adding AutoMapper Configuration
-IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();
-builder.Services.AddSingleton(mapper);
-builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
-#endregion
 builder.AddAuthentication();
 
 var app = builder.Build();

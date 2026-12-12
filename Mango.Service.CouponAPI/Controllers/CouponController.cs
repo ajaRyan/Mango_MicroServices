@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using Mango.Service.CouponAPI.Data;
+﻿using Mango.Service.CouponAPI.Data;
 using Mango.Service.CouponAPI.Models;
 using Mango.Service.CouponAPI.Models.DTO;
 using Microsoft.AspNetCore.Authorization;
@@ -16,12 +15,10 @@ namespace Mango.Service.CouponAPI.Controllers
     {
         private readonly ApplicationDbContext _Db;
         private readonly ResponsesDto _response;
-        private readonly IMapper _mapper;
-        public CouponController(ApplicationDbContext Db, IMapper mapper)
+        public CouponController(ApplicationDbContext Db)
         {
             _Db = Db;
             _response = new ResponsesDto();
-            _mapper = mapper;        
         }
 
         /// <summary>
@@ -35,8 +32,7 @@ namespace Mango.Service.CouponAPI.Controllers
             try
             {
                 Coupon coupon = _Db.Coupons.First(c => c.CouponId == id);
-                //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {coupon}
-                _response.Result = _mapper.Map<CouponDto>(coupon);
+                _response.Result = coupon.ToDto();
             }
             catch (Exception ex)
             {
@@ -55,8 +51,7 @@ namespace Mango.Service.CouponAPI.Controllers
             try
             {
                 IEnumerable<Coupon> CouponList = _Db.Coupons.ToList();
-                //Simpan ke dalam _Response.Result Return object IEnumerable<CouponDto> dan source data object dari {CouponList}
-                _response.Result = _mapper.Map<IEnumerable<CouponDto>>(CouponList);
+                _response.Result = CouponList.Select(c => c.ToDto()).ToList();
             }
             catch (Exception ex)
             {
@@ -73,8 +68,7 @@ namespace Mango.Service.CouponAPI.Controllers
             try
             {
                 Coupon coupon = _Db.Coupons.First(c => c.CouponCode.ToLower() == code.ToLower());
-                //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {coupon}
-                _response.Result = _mapper.Map<CouponDto>(coupon);
+                _response.Result = coupon.ToDto();
             }
             catch (Exception ex)
             {
@@ -90,8 +84,7 @@ namespace Mango.Service.CouponAPI.Controllers
         {
             try
             {
-                //Buat object Coupon baru dengan type Coupon dan source data dari {couponDto}
-                Coupon newCoupon = _mapper.Map<Coupon>(couponDto);
+                Coupon newCoupon = couponDto.ToEntity();
                 _Db.Coupons.Add(newCoupon);
                 _Db.SaveChanges();
 
@@ -108,8 +101,7 @@ namespace Mango.Service.CouponAPI.Controllers
                 var service = new Stripe.CouponService();
                 service.Create(options);
 
-                //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {newCoupon}
-                _response.Result = _mapper.Map<CouponDto>(newCoupon);
+                _response.Result = newCoupon.ToDto();
             }
             catch (Exception ex)
             {
@@ -126,12 +118,10 @@ namespace Mango.Service.CouponAPI.Controllers
         {
             try
             {
-                //Buat object Coupon baru dengan type Coupon dan source data dari {couponDto}
-                Coupon coupon = _mapper.Map<Coupon>(couponDto);
+                Coupon coupon = couponDto.ToEntity();
                 _Db.Coupons.Update(coupon);
                 _Db.SaveChanges();
-                //Simpan ke dalam _Response.Result Return object CouponDto dan source data object dari {coupon}
-                _response.Result = _mapper.Map<CouponDto>(coupon);
+                _response.Result = coupon.ToDto();
             }
             catch (Exception ex)
             {

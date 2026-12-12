@@ -1,6 +1,4 @@
 
-using AutoMapper;
-using Mango.Service.ProductApi;
 using Mango.Service.ProductApi.Data;
 using Mango.Service.ProductApi.Extention;
 using Microsoft.CodeAnalysis;
@@ -50,11 +48,6 @@ builder.Services.AddDbContext<ApplicationDbContext>(Option =>
 });
 # endregion
 
-#region Adding AutoMapper Configuration
-IMapper mapper = MappingConfig.RegisterMaps().CreateMapper();
-builder.Services.AddSingleton(mapper);
-builder.Services.AddAutoMapper(AppDomain.CurrentDomain.GetAssemblies());
-#endregion
 builder.AddAuthentication();
 
 var app = builder.Build();
