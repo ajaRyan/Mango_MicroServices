@@ -46,7 +46,6 @@ namespace Mango.Web.Services
             return await _baseServices.SendAsync(new RequestDto
             {
                 ApiType = SD.ApiType.GET,
-                Data = id,
                 Url = SD.ProductAPIBase + "/api/product/" + id
             });
         }

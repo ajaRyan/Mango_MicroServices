@@ -31,7 +31,13 @@ namespace Mango.Service.CouponAPI.Controllers
         {
             try
             {
-                Coupon coupon = _Db.Coupons.First(c => c.CouponId == id);
+                Coupon? coupon = _Db.Coupons.FirstOrDefault(c => c.CouponId == id);
+                if (coupon == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Coupon not found.";
+                    return _response;
+                }
                 _response.Result = coupon.ToDto();
             }
             catch (Exception ex)
@@ -67,7 +73,13 @@ namespace Mango.Service.CouponAPI.Controllers
         {
             try
             {
-                Coupon coupon = _Db.Coupons.First(c => c.CouponCode.ToLower() == code.ToLower());
+                Coupon? coupon = _Db.Coupons.FirstOrDefault(c => c.CouponCode.ToLower() == code.ToLower());
+                if (coupon == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Coupon not found.";
+                    return _response;
+                }
                 _response.Result = coupon.ToDto();
             }
             catch (Exception ex)
@@ -88,18 +100,20 @@ namespace Mango.Service.CouponAPI.Controllers
                 _Db.Coupons.Add(newCoupon);
                 _Db.SaveChanges();
 
-
-                var options = new Stripe.CouponCreateOptions
+                if (!string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
                 {
-                    DurationInMonths = 3,
-                    Duration = "repeating",
-                    AmountOff = (long)(couponDto.DiscountAmount * 100),
-                    Name = couponDto.CouponCode,
-                    Currency = "usd",
-                    Id = couponDto.CouponCode,
-                };
-                var service = new Stripe.CouponService();
-                service.Create(options);
+                    var options = new Stripe.CouponCreateOptions
+                    {
+                        DurationInMonths = 3,
+                        Duration = "repeating",
+                        AmountOff = (long)(couponDto.DiscountAmount * 100),
+                        Name = couponDto.CouponCode,
+                        Currency = "usd",
+                        Id = couponDto.CouponCode,
+                    };
+                    var service = new Stripe.CouponService();
+                    service.Create(options);
+                }
 
                 _response.Result = newCoupon.ToDto();
             }
@@ -140,13 +154,21 @@ namespace Mango.Service.CouponAPI.Controllers
         {
             try
             {
-                Coupon coupon = _Db.Coupons.First(u => u.CouponId == id);
+                Coupon? coupon = _Db.Coupons.FirstOrDefault(u => u.CouponId == id);
+                if (coupon == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Coupon not found.";
+                    return _response;
+                }
                 _Db.Coupons.Remove(coupon);
                 _Db.SaveChanges();
 
-                
-                var service = new Stripe.CouponService();
-                service.Delete(coupon.CouponCode);
+                if (!string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
+                {
+                    var service = new Stripe.CouponService();
+                    service.Delete(coupon.CouponCode);
+                }
             }
             catch (Exception ex)
             {

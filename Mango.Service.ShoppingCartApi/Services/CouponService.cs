@@ -16,12 +16,16 @@ namespace Mango.Service.ShoppingCartApi.Services
         public async Task<CouponDto> GetCoupon(string code)
         {
             var client = _httpClient.CreateClient("CouponAPI");
-            var Request = await client.GetAsync("/api/couponApi/code/" + code);
-            var content = await Request.Content.ReadAsStringAsync();
-            ResponsesDto? response = JsonConvert.DeserializeObject<ResponsesDto>(content);
-            if (response.IsSuccess)
+            var responseMessage = await client.GetAsync("/api/couponApi/code/" + Uri.EscapeDataString(code));
+            var content = await responseMessage.Content.ReadAsStringAsync();
+            if (!responseMessage.IsSuccessStatusCode || string.IsNullOrWhiteSpace(content))
             {
-                return JsonConvert.DeserializeObject<CouponDto>(Convert.ToString(response.Result));
+                return new();
+            }
+            ResponsesDto? response = JsonConvert.DeserializeObject<ResponsesDto>(content);
+            if (response is { IsSuccess: true, Result: not null })
+            {
+                return JsonConvert.DeserializeObject<CouponDto>(Convert.ToString(response.Result)!) ?? new();
             }
             return new();
         }

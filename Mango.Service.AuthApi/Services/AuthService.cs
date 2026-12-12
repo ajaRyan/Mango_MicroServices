@@ -3,6 +3,7 @@ using Mango.Service.AuthApi.Models.DTO;
 using Mango.Service.AuthApi.Services.IServices;
 using Mango.Service.CouponAPI.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Mango.Service.AuthApi.Services
 {
@@ -54,22 +55,11 @@ namespace Mango.Service.AuthApi.Services
                 //Jika Pendaftaran Berhasil
                 if (result.Succeeded)
                 {
-                    //Cari kembali user nya di database
-                    var userToReturn = _dbContext.Users.First(u => u.Email == registrationRequestDto.Email);
-                    //Berdasarkan data user nya created UserDto baru
-                    UserDto userDto = new()
-                    {
-                        Id = userToReturn.Id,
-                        Email = userToReturn.Email,
-                        Name = userToReturn.Name,
-                        PhoneNumber = userToReturn.PhoneNumber
-                    };
-                    //return Empty string menandakan pendaftaran berhasil
                     return "";
                 }
                 else
                 {
-                    return result.Errors.FirstOrDefault().Description;
+                    return result.Errors.FirstOrDefault()?.Description ?? "Registration failed.";
                 }
             }
             //Jika ada error
@@ -77,8 +67,6 @@ namespace Mango.Service.AuthApi.Services
             {
                 throw;
             }
-            return "Error Encounter";
-
         }
 
         public async Task<LoginResponseDto> Login(LoginRequestDto loginRequestDto)
@@ -135,28 +123,28 @@ namespace Mango.Service.AuthApi.Services
 
         }
 
-        public Task<bool> AssignRole(string email, string role)
-        {            
-            //Check Jika Usernya ada
-            var user = _dbContext.Users.FirstOrDefault(u => u.Email == email);
+        public async Task<bool> AssignRole(string email, string role)
+        {
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(role))
+            {
+                return false;
+            }
+
+            // Check jika user ada (case-insensitive)
+            var user = await _dbContext.Users.FirstOrDefaultAsync(
+                u => u.Email != null && u.Email.ToLower() == email.ToLower());
             if (user != null)
             {
-                //Check jika Role nya ada
-                var CheckRole = _roleManager.RoleExistsAsync(role).GetAwaiter().GetResult();
-                //Jika Role tidak ada
-                if (!CheckRole)
+                var checkRole = await _roleManager.RoleExistsAsync(role);
+                if (!checkRole)
                 {
-                    //Buat Role baru
-                    _roleManager.CreateAsync(new IdentityRole(role)).GetAwaiter().GetResult();
+                    await _roleManager.CreateAsync(new IdentityRole(role));
                 }
 
-                //Assign Role ke User
-                _userManager.AddToRoleAsync(user, role).GetAwaiter().GetResult();
-                //Return True
-                return Task.FromResult(true);
+                await _userManager.AddToRoleAsync(user, role);
+                return true;
             }
-            //Return False
-            return Task.FromResult(false);
+            return false;
         }
     }
 }

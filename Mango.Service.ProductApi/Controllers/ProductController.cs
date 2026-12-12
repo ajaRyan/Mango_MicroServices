@@ -41,7 +41,13 @@ namespace Mango.Service.ProductApi.Controllers
         {
             try
             {
-                Product product = _Db.Products.First(p => p.ProductId == id);
+                Product? product = _Db.Products.FirstOrDefault(p => p.ProductId == id);
+                if (product == null)
+                {
+                    _Response.IsSuccess = false;
+                    _Response.Message = "Product not found.";
+                    return _Response;
+                }
                 _Response.Result = product.ToDto();
                 return _Response;
             }
@@ -75,10 +81,9 @@ namespace Mango.Service.ProductApi.Controllers
                         }
 
                         var fileName = product.ProductId.ToString() + Path.GetExtension(productDto.Image.FileName);
-                        string filePath = @"wwwroot\ProductImages\" + fileName;
+                        string filePath = Path.Combine("wwwroot", "ProductImages", fileName);
                         var fileDirectory = Path.Combine(Directory.GetCurrentDirectory(), filePath);
-
-
+                        Directory.CreateDirectory(Path.GetDirectoryName(fileDirectory)!);
 
                         using (var stream = new FileStream(fileDirectory, FileMode.Create))
                         {
@@ -127,8 +132,9 @@ namespace Mango.Service.ProductApi.Controllers
                 if (productDto.Image != null)
                 {
                     var fileName = newProduct.ProductId.ToString() + Path.GetExtension(productDto.Image.FileName);
-                    string filePath = @"wwwroot\ProductImages\" + fileName;
+                    string filePath = Path.Combine("wwwroot", "ProductImages", fileName);
                     var fileDirectory = Path.Combine(Directory.GetCurrentDirectory(), filePath);
+                    Directory.CreateDirectory(Path.GetDirectoryName(fileDirectory)!);
 
                     using (var stream = new FileStream(fileDirectory, FileMode.Create))
                     {
@@ -161,7 +167,13 @@ namespace Mango.Service.ProductApi.Controllers
         {
             try
             {
-                Product product = _Db.Products.First(p => p.ProductId == id);
+                Product? product = _Db.Products.FirstOrDefault(p => p.ProductId == id);
+                if (product == null)
+                {
+                    _Response.IsSuccess = false;
+                    _Response.Message = "Product not found.";
+                    return _Response;
+                }
                 try
                 {
                     if (!string.IsNullOrEmpty(product.ImageLocalPath))

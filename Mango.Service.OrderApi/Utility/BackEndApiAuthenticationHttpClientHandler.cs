@@ -18,8 +18,22 @@ namespace Mango.Service.OrderApi.Utility
         }
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var token = await _httpContextAccessor.HttpContext.GetTokenAsync("access_token");
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            var context = _httpContextAccessor.HttpContext;
+            if (context != null)
+            {
+                var token = await context.GetTokenAsync("access_token");
+                if (string.IsNullOrWhiteSpace(token) &&
+                    AuthenticationHeaderValue.TryParse(context.Request.Headers.Authorization.FirstOrDefault(), out var incomingAuth) &&
+                    string.Equals(incomingAuth.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase))
+                {
+                    token = incomingAuth.Parameter;
+                }
+
+                if (!string.IsNullOrWhiteSpace(token))
+                {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                }
+            }
             return await base.SendAsync(request, cancellationToken);
         }
     }

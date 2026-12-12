@@ -113,6 +113,9 @@
     },
     {
       //Creat and Update
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
       "UpstreamHttpMethod": [ "POST", "PUT" ],
       "UpstreamPathTemplate": "/api/Coupon",
       "DownstreamPathTemplate": "/api/couponApi",
@@ -127,6 +130,9 @@
     {
 
       //Delete
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
       "UpstreamHttpMethod": [ "DELETE" ],
       "UpstreamPathTemplate": "/api/Coupon/{Id}",
       "DownstreamPathTemplate": "/api/couponApi/{Id}",
@@ -261,13 +267,29 @@
       ]
     },
     {
-      //Get All Orders
+      //Get All Orders (for admin without userId)
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer"
       },
       "UpstreamHttpMethod": [ "GET" ],
-      "UpstreamPathTemplate": "/api/order/GetOrders?GetOrders=={userId}",
-      "DownstreamPathTemplate": "/api/orderApi/GetOrders/{userId}",
+      "UpstreamPathTemplate": "/api/order/GetOrders",
+      "DownstreamPathTemplate": "/api/orderApi/GetOrders",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7004
+        }
+      ]
+    },
+    {
+      //Get Orders By UserId
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "UpstreamHttpMethod": [ "GET" ],
+      "UpstreamPathTemplate": "/api/order/GetOrders/{userId}",
+      "DownstreamPathTemplate": "/api/orderApi/GetOrders?userId={userId}",
       "DownstreamScheme": "https",
       "DownstreamHostAndPorts": [
         {

@@ -59,8 +59,11 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                     foreach (var item in cartDto.CartDetails)
                     {
                         item.Product = productList.FirstOrDefault(u => u.ProductId == item.ProductId);
-                        //Tambahkan ke CartTotal dengan rumus Count * Price
-                        cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
+                        if (item.Product != null)
+                        {
+                            //Tambahkan ke CartTotal dengan rumus Count * Price
+                            cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
+                        }
                     }
                 }
 
@@ -68,8 +71,8 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 //Jika Ada coupon code maka hitung diskon
                 if (!string.IsNullOrEmpty(cartDto.CartHeader.CouponCode))
                 {
-                    CouponDto coupon = await _couponService.GetCoupon(cartDto.CartHeader.CouponCode);
-                    if (coupon != null && cartDto.CartHeader.CartTotal >= coupon.MinDiscount)
+                    CouponDto? coupon = await _couponService.GetCoupon(cartDto.CartHeader.CouponCode);
+                    if (coupon != null && !string.IsNullOrEmpty(coupon.CouponCode) && cartDto.CartHeader.CartTotal >= coupon.MinDiscount)
                     {
                         cartDto.CartHeader.Discount = coupon.DiscountAmount;
                         cartDto.CartHeader.CartTotal -= coupon.DiscountAmount;
@@ -81,7 +84,8 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             }
             catch (Exception ex)
             {
-                _response.Message = ex.Message.ToString();
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
             }
             return _response;
         }
@@ -92,6 +96,14 @@ namespace Mango.Service.ShoppingCartApi.Controllers
         {
             try
             {
+                if (cartDto.CartDetails == null || !cartDto.CartDetails.Any())
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Cart details cannot be empty.";
+                    return _response;
+                }
+
+                var firstDetail = cartDto.CartDetails.First();
                 var checkHeader = await _db.CartHeaders.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == cartDto.CartHeader.UserId);
                 if (checkHeader == null)
                 {
@@ -103,75 +115,76 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                     _db.CartHeaders.Add(newHeader);
                     await _db.SaveChangesAsync();
 
-                    //Add Id CartHeaderId secara manual ke model cartDetails
-                    //Note: karna CartDetails di cartDto adalah List maka ambil 1 saja => First()
-                    cartDto.CartDetails.First().CartHeaderId = newHeader.CartHeaderId;
-                    // Buat object baru CartDetail dengan Mapping dan ambil 1 saja => First();
-                    CartDetails cartDetails = cartDto.CartDetails.First().ToEntity();
+                    firstDetail.CartHeaderId = newHeader.CartHeaderId;
+                    CartDetails cartDetails = firstDetail.ToEntity();
                     _db.CartDetails.Add(cartDetails);
                     await _db.SaveChangesAsync();
-
                 }
                 else
                 {
                     //Update The CartDetails
-                    CartDetails? checkDetail = _db.CartDetails.AsNoTracking().FirstOrDefault(u => u.cartHeader.UserId == cartDto.CartHeader.UserId && u.ProductId == cartDto.CartDetails.First().ProductId);
+                    CartDetails? checkDetail = await _db.CartDetails.AsNoTracking()
+                        .FirstOrDefaultAsync(u => u.CartHeaderId == checkHeader.CartHeaderId && u.ProductId == firstDetail.ProductId);
                     if (checkDetail == null)
                     {
                         //No same Product => Create new Details
-
-                        // Add Id CartHeaderId secara manual ke model cartDetails
-                        //Note: karna CartDetails di cartDto adalah List maka ambil 1 saja => First()
-                        cartDto.CartDetails.First().CartHeaderId = checkHeader.CartHeaderId;
-                        CartDetails cartDetails = cartDto.CartDetails.First().ToEntity();
+                        firstDetail.CartHeaderId = checkHeader.CartHeaderId;
+                        CartDetails cartDetails = firstDetail.ToEntity();
                         _db.CartDetails.Add(cartDetails);
                         await _db.SaveChangesAsync();
                     }
                     else
                     {
-                        cartDto.CartDetails.First().Count += checkDetail.Count;
-                        cartDto.CartDetails.First().CartHeaderId = checkDetail.CartHeaderId;
-                        cartDto.CartDetails.First().CartDetailsId = checkDetail.CartDetailsId;
-                        _db.CartDetails.Update(cartDto.CartDetails.First().ToEntity());
+                        firstDetail.Count += checkDetail.Count;
+                        firstDetail.CartHeaderId = checkDetail.CartHeaderId;
+                        firstDetail.CartDetailsId = checkDetail.CartDetailsId;
+                        _db.CartDetails.Update(firstDetail.ToEntity());
                         await _db.SaveChangesAsync();
-
                     }
                 }
                 _response.Result = cartDto;
             }
             catch (Exception ex)
             {
-                _response.Message = ex.Message.ToString();
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
             }
             return _response;
         }
 
 
         [HttpPost("RemoveCart/{cartDetailsId:int}")]
-        public async Task<ResponsesDto> RemoveCartDetails([FromBody] int cartdDetailsId)
+        public async Task<ResponsesDto> RemoveCartDetails([FromRoute] int cartDetailsId)
         {
             try
             {
-                // Cari CartDetails dengan Id yang sama dengan cartdDetailsId
-                CartDetails cartDetail = _db.CartDetails.First(u => u.CartDetailsId == cartdDetailsId);
-                // Hitung ada berapa CartDetail dengan id cartHeader yang sama dengan cartDetail.CartHeaderId
-                int totalCartDetails = _db.CartDetails.Where(u => u.CartHeaderId == cartDetail.CartHeaderId).Count();
+                CartDetails? cartDetail = await _db.CartDetails.FirstOrDefaultAsync(u => u.CartDetailsId == cartDetailsId);
+                if (cartDetail == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Cart item not found.";
+                    return _response;
+                }
+
+                int totalCartDetails = await _db.CartDetails.CountAsync(u => u.CartHeaderId == cartDetail.CartHeaderId);
                 _db.CartDetails.Remove(cartDetail);
 
-                // Jika hanya ada 1 CartDetail, hapus juga CartHeader-nya
                 if (totalCartDetails == 1)
                 {
-                    //Cari CartHeader dengan Id yang sama dengan cartDetail.CartHeaderId
-                    CartHeader cartHeader = _db.CartHeaders.First(u => u.CartHeaderId == cartDetail.CartHeaderId);
-                    _db.CartHeaders.Remove(cartHeader);
+                    CartHeader? cartHeader = await _db.CartHeaders.FirstOrDefaultAsync(u => u.CartHeaderId == cartDetail.CartHeaderId);
+                    if (cartHeader != null)
+                    {
+                        _db.CartHeaders.Remove(cartHeader);
+                    }
                 }
-                _db.SaveChanges();
+                await _db.SaveChangesAsync();
                 _response.Message = "Success";
-
+                _response.Result = true;
             }
             catch (Exception ex)
             {
-                _response.Message = ex.Message.ToString();
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
             }
             return _response;
         }
@@ -182,11 +195,22 @@ namespace Mango.Service.ShoppingCartApi.Controllers
         {
             try
             {
-                var cartHeaderFromDb = await _db.CartHeaders.FirstAsync(u => u.UserId == cartDto.CartHeader.UserId);
-                CouponDto validateCoupon = await _couponService.GetCoupon(cartDto.CartHeader.CouponCode);
-                if (!string.IsNullOrEmpty(validateCoupon.CouponCode))
+                var cartHeaderFromDb = await _db.CartHeaders.FirstOrDefaultAsync(u => u.UserId == cartDto.CartHeader.UserId);
+                if (cartHeaderFromDb == null)
                 {
-                    cartHeaderFromDb.CouponCode = cartDto.CartHeader.CouponCode;
+                    _response.IsSuccess = false;
+                    _response.Message = "Cart not found.";
+                    return _response;
+                }
+
+                var couponCode = cartDto.CartHeader.CouponCode ?? string.Empty;
+                CouponDto? validateCoupon = string.IsNullOrWhiteSpace(couponCode)
+                    ? null
+                    : await _couponService.GetCoupon(couponCode);
+
+                if (validateCoupon != null && !string.IsNullOrEmpty(validateCoupon.CouponCode))
+                {
+                    cartHeaderFromDb.CouponCode = validateCoupon.CouponCode;
                     _db.CartHeaders.Update(cartHeaderFromDb);
                     await _db.SaveChangesAsync();
                     _response.Result = true;
@@ -212,7 +236,13 @@ namespace Mango.Service.ShoppingCartApi.Controllers
         {
             try
             {
-                var cartHeaderFromDb = await _db.CartHeaders.FirstAsync(u => u.UserId == cartDto.CartHeader.UserId);
+                var cartHeaderFromDb = await _db.CartHeaders.FirstOrDefaultAsync(u => u.UserId == cartDto.CartHeader.UserId);
+                if (cartHeaderFromDb == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Cart not found.";
+                    return _response;
+                }
                 cartHeaderFromDb.CouponCode = string.Empty;
                 _db.CartHeaders.Update(cartHeaderFromDb);
                 await _db.SaveChangesAsync();

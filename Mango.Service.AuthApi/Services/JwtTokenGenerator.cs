@@ -18,6 +18,12 @@ namespace Mango.Service.AuthApi.Services
         }
         public string GenerateToken(ApplicationUser applicationUser, IEnumerable<string> roles)
         {
+            if (string.IsNullOrWhiteSpace(_jtwOption.Secret))
+            {
+                throw new InvalidOperationException(
+                    "Configuration value 'ApiSetting:JwtOptions:Secret' must be configured via user-secrets or environment variables.");
+            }
+
             // Membuat JWT Token handler dan simpan di variabel tokenHandler
             var tokenHandler = new JwtSecurityTokenHandler();
             //Membuat key dengan mengkonversi secret menjadi byte array agar bisa dibaca oleh algoritma signing
@@ -29,9 +35,9 @@ namespace Mango.Service.AuthApi.Services
                 //Simpan Data ID
                 new Claim(JwtRegisteredClaimNames.Sub, applicationUser.Id),
                 //Simpan Data Username
-                new Claim(JwtRegisteredClaimNames.Name, applicationUser.UserName),
+                new Claim(JwtRegisteredClaimNames.Name, applicationUser.UserName ?? string.Empty),
                 //Simpan Data Email
-                new Claim(JwtRegisteredClaimNames.Email, applicationUser.Email),
+                new Claim(JwtRegisteredClaimNames.Email, applicationUser.Email ?? string.Empty),
                
             };
             // Menambahkan role ke dalam claim list

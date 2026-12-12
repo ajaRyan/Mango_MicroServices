@@ -36,10 +36,13 @@ namespace Mango.Web.Services
 
         public Task<ResponsesDto?> GetAllOrderAsync(string userId)
         {
+            var url = string.IsNullOrWhiteSpace(userId)
+                ? SD.OrderAPIBase + "/api/order/GetOrders"
+                : SD.OrderAPIBase + "/api/order/GetOrders/" + Uri.EscapeDataString(userId);
             return _baseService.SendAsync(new RequestDto
             {
                 ApiType = SD.ApiType.GET,
-                Url = SD.OrderAPIBase + "/api/order/GetOrders/" + userId
+                Url = url
             });
         }
 

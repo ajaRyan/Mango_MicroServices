@@ -34,36 +34,26 @@ namespace Mango.Web.Controllers
         {
             if (ModelState.IsValid)
             {
-                //Login User dan simpan result ke responses
-                ResponsesDto responses = await _authService.LoginAsync(obj);
-                //Jika responses tidak null dan IsSuccess true
-                if (responses != null && responses.IsSuccess)
+                ResponsesDto? responses = await _authService.LoginAsync(obj);
+                if (responses is { IsSuccess: true, Result: not null })
                 {
-                    //Ambil Result Object dari Response dan stor di variabel LoginResponse
-                    //Convert Result ke string dulu baru di DeserializeObject ke LoginResponseDto
-                    LoginResponseDto LoginResponse = JsonConvert.DeserializeObject<LoginResponseDto>(Convert.ToString(responses.Result));
+                    LoginResponseDto? LoginResponse = JsonConvert.DeserializeObject<LoginResponseDto>(Convert.ToString(responses.Result)!);
+                    if (LoginResponse != null)
+                    {
+                        await SetSignInUser(LoginResponse);
+                        _tokenProvider.SetToken(LoginResponse.Token);
+                        TempData["Success"] = "Login Successful";
+                        return RedirectToAction("Index", "Home");
+                    }
+                }
 
-                    //Method Login Coockie User
-                    await SetSignInUser(LoginResponse);
-                    //Set Token User
-                    _tokenProvider.SetToken(LoginResponse.Token);
-                    TempData["Success"] = "Login Successful";
-                    return RedirectToAction("Index", "Home");
-                }
-                else
-                {
-                    //Add Model Error di gunakan karna View Login menggunakan asp-validation-summary ALL untuk menampilkan error
-                    TempData["Error"] = responses.Message;
-                    ModelState.AddModelError("CustomError", responses.Message);
-                    return View(obj);
-                }
+                TempData["Error"] = responses?.Message ?? "Login failed.";
+                ModelState.AddModelError("CustomError", responses?.Message ?? "Login failed.");
+                return View(obj);
             }
             else
             {
-                ResponsesDto responses = await _authService.LoginAsync(obj);
-                //Add Model Error di gunakan karna View Login menggunakan asp-validation-summary ALL untuk menampilkan error
-                TempData["Error"] = responses.Message;
-                ModelState.AddModelError("CustomError", responses.Message);
+                TempData["Error"] = "Please enter valid login credentials.";
                 return View(obj);
             }
 

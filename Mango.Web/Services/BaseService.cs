@@ -3,6 +3,7 @@ using Mango.Web.Services.IServices;
 using Mango.Web.Utility;
 using Newtonsoft.Json;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 
 
@@ -54,33 +55,28 @@ namespace Mango.Web.Services
                 if (withBearer)
                 {
                     var token = _tokenProvider.GetToken();
-                    message.Headers.Add("Authorization", $"Bearer {token}");
+                    if (!string.IsNullOrWhiteSpace(token))
+                    {
+                        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                    }
                 }
-                if (requestDto.ContentType == SD.ContentType.MultipartFormData)
+                if (requestDto.ContentType == SD.ContentType.MultipartFormData && requestDto.Data != null)
                 {
                     var content = new MultipartFormDataContent();
                     foreach (var prop in requestDto.Data.GetType().GetProperties())
                     {
                         var propValue = prop.GetValue(requestDto.Data);
-                        if (propValue is FormFile)
+                        if (propValue is IFormFile formFile)
                         {
-                            var value = propValue as FormFile;
-                            if (value != null)
-                            {
-                                var fileContent = new StreamContent(value.OpenReadStream());
-                                content.Add(fileContent, prop.Name, value.FileName);
-                            }
-                            else
-                            {
-                                content.Add(new StringContent(value == null ? string.Empty : value.ToString()), prop.Name);
-                            }
-                            message.Content = content;
+                            var fileContent = new StreamContent(formFile.OpenReadStream());
+                            content.Add(fileContent, prop.Name, formFile.FileName);
                         }
                         else if (propValue != null)
                         {
-                            content.Add(new StringContent(propValue.ToString()!), prop.Name);
+                            content.Add(new StringContent(propValue.ToString() ?? string.Empty), prop.Name);
                         }
                     }
+                    message.Content = content;
                 }
                 else
                 {
@@ -141,12 +137,9 @@ namespace Mango.Web.Services
                         return new ResponsesDto() { IsSuccess = false, Message = "Internal Server Error" };
                     // Jika Response sukses, baca content response dan deserialisasi ke ResponsesDto
                     default:
-                        //Simpan Content Response API ke variable apiContent
-                        //Baca Kontent ApiResponse secara Async
                         var apiContent = await ApiResponse.Content.ReadAsStringAsync();
-                        // Deserialisasi Kontent JSON ke Object kemudian Simpan di variable ApiResponseDto
-                        var ApiResponseDto = JsonConvert.DeserializeObject<ResponsesDto>(apiContent);
-                        // Kembalikan ApiResponseDto ke pemanggil
+                        var ApiResponseDto = JsonConvert.DeserializeObject<ResponsesDto>(apiContent)
+                            ?? new ResponsesDto { IsSuccess = false, Message = "Empty or invalid API response." };
                         return ApiResponseDto;
                 }
 

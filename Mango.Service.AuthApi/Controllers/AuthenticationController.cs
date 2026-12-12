@@ -63,7 +63,8 @@ namespace Mango.Service.AuthApi.Controllers
         public async Task<IActionResult> AssignRole([FromBody] RegistrationRequestDto model)
         {
             //Asign Role ke user dengan Email yang sesuai dengan method AssignRole di AuthService
-            var assignRoleResult = await _authService.AssignRole(model.Email, model.Role.ToUpper());
+            var roleName = string.IsNullOrWhiteSpace(model.Role) ? "CUSTOMER" : model.Role.Trim().ToUpperInvariant();
+            var assignRoleResult = await _authService.AssignRole(model.Email, roleName);
             //Jika gagal
             if (!assignRoleResult)
             {

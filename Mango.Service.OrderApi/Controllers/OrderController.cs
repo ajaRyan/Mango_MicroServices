@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Stripe;
 using Stripe.Checkout;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace Mango.Service.OrderApi.Controllers
 {
@@ -28,25 +30,36 @@ namespace Mango.Service.OrderApi.Controllers
 
         [Authorize]
         [HttpGet("GetOrders")]
-        public async Task<ResponsesDto> Gets([FromQuery]string? userId = "")
+        public async Task<ResponsesDto> Gets([FromQuery] string? userId = "")
         {
             try
             {
                 IEnumerable<OrderHeader> OrderObj = new List<OrderHeader>();
                 if (User.IsInRole(SD.RoleAdmin))
                 {
-                    OrderObj = _db.OrderHeader.Include(u => u.OrderDetails).OrderByDescending(u => u.OrderHeaderId).ToList();
-                }
-                else if (!User.IsInRole(SD.RoleAdmin))
-                {
-                    OrderObj = _db.OrderHeader.Include(u => u.OrderDetails).Where(u => u.UserId == userId).ToList();
+                    var query = _db.OrderHeader.Include(u => u.OrderDetails).AsQueryable();
+                    if (!string.IsNullOrWhiteSpace(userId))
+                    {
+                        query = query.Where(u => u.UserId == userId);
+                    }
+                    OrderObj = await query.OrderByDescending(u => u.OrderHeaderId).ToListAsync();
                 }
                 else
                 {
-                    _response.IsSuccess = false;
-                    _response.Message = "You are not authorized to access this resource.";
-                    return _response;
-
+                    var callerUserId = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                        ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+                    if (string.IsNullOrWhiteSpace(callerUserId) ||
+                        (!string.IsNullOrWhiteSpace(userId) && !string.Equals(userId, callerUserId, StringComparison.Ordinal)))
+                    {
+                        _response.IsSuccess = false;
+                        _response.Message = "You are not authorized to access this resource.";
+                        return _response;
+                    }
+                    OrderObj = await _db.OrderHeader
+                        .Include(u => u.OrderDetails)
+                        .Where(u => u.UserId == callerUserId)
+                        .OrderByDescending(u => u.OrderHeaderId)
+                        .ToListAsync();
                 }
                 _response.Result = OrderObj.Select(o => o.ToDto()).ToList();
             }
@@ -56,7 +69,6 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.Message = ex.Message;
             }
             return _response;
-
         }
 
 
@@ -66,9 +78,23 @@ namespace Mango.Service.OrderApi.Controllers
         {
             try
             {
-                OrderHeader? OrderObj = new OrderHeader();
-                OrderObj = _db.OrderHeader.Include(u => u.OrderDetails).FirstOrDefault(u => u.OrderHeaderId == orderId);
-                _response.Result = OrderObj?.ToDto();
+                OrderHeader? OrderObj = await _db.OrderHeader.Include(u => u.OrderDetails).FirstOrDefaultAsync(u => u.OrderHeaderId == orderId);
+                if (OrderObj == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Order not found.";
+                    return _response;
+                }
+                var callerUserId = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                    ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!User.IsInRole(SD.RoleAdmin) &&
+                    (string.IsNullOrWhiteSpace(callerUserId) || !string.Equals(OrderObj.UserId, callerUserId, StringComparison.Ordinal)))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to access this order.";
+                    return _response;
+                }
+                _response.Result = OrderObj.ToDto();
             }
             catch (Exception ex)
             {
@@ -76,7 +102,6 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.Message = ex.Message;
             }
             return _response;
-
         }
 
         [Authorize]
@@ -107,9 +132,8 @@ namespace Mango.Service.OrderApi.Controllers
             }
             catch (Exception ex)
             {
-                _response.Result = false;
+                _response.IsSuccess = false;
                 _response.Message = ex.Message;
-
             }
             return _response;
         }
@@ -120,6 +144,12 @@ namespace Mango.Service.OrderApi.Controllers
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Stripe secret key is not configured. Order was created in pending local mode.";
+                    return _response;
+                }
 
                 var options = new Stripe.Checkout.SessionCreateOptions
                 {
@@ -165,15 +195,21 @@ namespace Mango.Service.OrderApi.Controllers
                 Session session = service.Create(options);
 
                 stripeRequestDto.StripeSessionUrl = session.Url;
-                OrderHeader orderHeader = _db.OrderHeader.First(u => u.OrderHeaderId == stripeRequestDto.OrderHeader.OrderHeaderId);
+                OrderHeader? orderHeader = await _db.OrderHeader.FirstOrDefaultAsync(u => u.OrderHeaderId == stripeRequestDto.OrderHeader.OrderHeaderId);
+                if (orderHeader == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Order not found.";
+                    return _response;
+                }
                 orderHeader.StripeSessionId = session.Id;
-                _db.SaveChanges();
+                await _db.SaveChangesAsync();
 
                 _response.Result = stripeRequestDto;
             }
             catch (Exception ex)
             {
-                _response.Result = false;
+                _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
             return _response;
@@ -185,8 +221,20 @@ namespace Mango.Service.OrderApi.Controllers
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Stripe secret key is not configured.";
+                    return _response;
+                }
 
-                OrderHeader orderHeader = _db.OrderHeader.First(u => u.OrderHeaderId == orderHeaderId);
+                OrderHeader? orderHeader = await _db.OrderHeader.FirstOrDefaultAsync(u => u.OrderHeaderId == orderHeaderId);
+                if (orderHeader == null || string.IsNullOrWhiteSpace(orderHeader.StripeSessionId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Order or Stripe session not found.";
+                    return _response;
+                }
 
                 var service = new SessionService();
                 Session session = service.Get(orderHeader.StripeSessionId);
@@ -194,20 +242,23 @@ namespace Mango.Service.OrderApi.Controllers
                 var paymentIntentService = new PaymentIntentService();
                 PaymentIntent paymentIntent = paymentIntentService.Get(session.PaymentIntentId);
 
-                if (paymentIntent.Status.ToLower() == "succeeded")
+                if (string.Equals(paymentIntent.Status, "succeeded", StringComparison.OrdinalIgnoreCase))
                 {
                     orderHeader.Status = SD.Status_Approved;
                     orderHeader.PaymentIntentId = paymentIntent.Id;
-                    _db.SaveChanges();
+                    await _db.SaveChangesAsync();
 
                     _response.Result = orderHeader.ToDto();
                 }
-
-
+                else
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = $"Payment status: {paymentIntent.Status}";
+                }
             }
             catch (Exception ex)
             {
-                _response.Result = false;
+                _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
             return _response;
@@ -219,39 +270,47 @@ namespace Mango.Service.OrderApi.Controllers
         {
             try
             {
-                OrderHeader orderHeader = _db.OrderHeader.First(u => u.OrderHeaderId == orderId);
+                OrderHeader? orderHeader = await _db.OrderHeader.FirstOrDefaultAsync(u => u.OrderHeaderId == orderId);
                 if (orderHeader != null)
                 {
                     if (newStatus == SD.Status_Cancelled)
                     {
-                        var option = new RefundCreateOptions()
+                        if (!string.IsNullOrWhiteSpace(orderHeader.PaymentIntentId) &&
+                            !string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
                         {
-                            Reason = RefundReasons.RequestedByCustomer,
-                            PaymentIntent = orderHeader.PaymentIntentId
-                        };
-                        var service = new RefundService();
-                        Refund refund = service.Create(option);
+                            var option = new RefundCreateOptions()
+                            {
+                                Reason = RefundReasons.RequestedByCustomer,
+                                PaymentIntent = orderHeader.PaymentIntentId
+                            };
+                            var service = new RefundService();
+                            Refund refund = service.Create(option);
 
-                        orderHeader.Status = SD.Status_Refund;
+                            orderHeader.Status = SD.Status_Refund;
+                        }
+                        else
+                        {
+                            orderHeader.Status = SD.Status_Cancelled;
+                        }
                     }
                     else
                     {
                         orderHeader.Status = newStatus;
-
                     }
                     _db.OrderHeader.Update(orderHeader);
-                    _db.SaveChanges();
+                    await _db.SaveChangesAsync();
+                    _response.Result = orderHeader.ToDto();
                 }
                 else
                 {
-                    _response.Result = false;
+                    _response.IsSuccess = false;
                     _response.Message = "Order Not Found";
                     return _response;
                 }
             }
             catch (Exception ex)
             {
-                _response.Result = false;
+                _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
             return _response;

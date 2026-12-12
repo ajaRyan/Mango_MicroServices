@@ -59,30 +59,39 @@ namespace Mango.Web.Controllers
             cart.CartHeader.Phone = cartDto.CartHeader.Phone;
 
             ResponsesDto? response = await _orderService.CreateOrderAsync(cart);
-            OrderHeaderDto orderHeaderDto = JsonConvert.DeserializeObject<OrderHeaderDto>(Convert.ToString(response.Result));
-            if (response.IsSuccess && response.Result != null)
+            if (response is { IsSuccess: true, Result: not null })
             {
-                TempData["Success"] = response.Message;
-
-                var domain = Request.Scheme + "://" + Request.Host.Value + "/";
-
-                StripeRequestDto stripeRequestDto = new()
+                OrderHeaderDto? orderHeaderDto = JsonConvert.DeserializeObject<OrderHeaderDto>(Convert.ToString(response.Result)!);
+                if (orderHeaderDto != null)
                 {
-                    ApprovedUrl = domain + "cart/Confirmation?orderId=" + orderHeaderDto.OrderHeaderId,
-                    CancelUrl = domain + "cart/CartCheckOut",
-                    OrderHeader = orderHeaderDto,
-                };
+                    TempData["Success"] = response.Message;
 
-                var stripeResponse = await _orderService.CreateStripeSessionAsync(stripeRequestDto);
-                StripeRequestDto StripeResult = JsonConvert.DeserializeObject<StripeRequestDto>(Convert.ToString(stripeResponse.Result));
-                return Redirect(StripeResult.StripeSessionUrl);
+                    var domain = Request.Scheme + "://" + Request.Host.Value + "/";
 
+                    StripeRequestDto stripeRequestDto = new()
+                    {
+                        ApprovedUrl = domain + "cart/Confirmation?orderId=" + orderHeaderDto.OrderHeaderId,
+                        CancelUrl = domain + "cart/CartCheckOut",
+                        OrderHeader = orderHeaderDto,
+                    };
+
+                    var stripeResponse = await _orderService.CreateStripeSessionAsync(stripeRequestDto);
+                    if (stripeResponse is { IsSuccess: true, Result: not null })
+                    {
+                        StripeRequestDto? stripeResult = JsonConvert.DeserializeObject<StripeRequestDto>(Convert.ToString(stripeResponse.Result)!);
+                        if (!string.IsNullOrWhiteSpace(stripeResult?.StripeSessionUrl))
+                        {
+                            return Redirect(stripeResult.StripeSessionUrl);
+                        }
+                    }
+
+                    TempData["Error"] = stripeResponse?.Message ?? "Unable to create payment session.";
+                    return View(cart);
+                }
             }
-            else
-            {
-                TempData["Error"] = response.Message;
-                return View(cart);
-            }
+
+            TempData["Error"] = response?.Message ?? "Failed to create order.";
+            return View(cart);
 
         }
 

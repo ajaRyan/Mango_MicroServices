@@ -16,12 +16,16 @@ namespace Mango.Service.OrderApi.Services
         public async Task<IEnumerable<ProductDto>> GetProducts()
         {
             var client = _httpClient.CreateClient("ProductAPI");
-            var Request = await client.GetAsync("/api/productApi");
-            var content = await Request.Content.ReadAsStringAsync();
-            var response = JsonConvert.DeserializeObject<ResponsesDto>(content);
-            if(response.IsSuccess)
+            var responseMessage = await client.GetAsync("/api/productApi");
+            var content = await responseMessage.Content.ReadAsStringAsync();
+            if (!responseMessage.IsSuccessStatusCode || string.IsNullOrWhiteSpace(content))
             {
-                return JsonConvert.DeserializeObject<IEnumerable<ProductDto>>(Convert.ToString(response.Result));
+                return new List<ProductDto>();
+            }
+            var response = JsonConvert.DeserializeObject<ResponsesDto>(content);
+            if (response is { IsSuccess: true, Result: not null })
+            {
+                return JsonConvert.DeserializeObject<IEnumerable<ProductDto>>(Convert.ToString(response.Result)!) ?? new List<ProductDto>();
             }
             return new List<ProductDto>();
         }

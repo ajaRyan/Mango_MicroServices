@@ -15,6 +15,12 @@ namespace Mango.Service.OrderApi.Extention
             var issuer = settingSection.GetValue<string>("Issuer");
             var audience = settingSection.GetValue<string>("Audience");
 
+            if (string.IsNullOrWhiteSpace(secret))
+            {
+                throw new InvalidOperationException(
+                    "Configuration value 'ApiSetting:Secret' must be configured via user-secrets or environment variables.");
+            }
+
             //Ubah secret menjadi byte array agar bisa dibaca oleh SymmetricSecurityKey
             //Tipe Encoding bisa diganti sesuai kebutuhan, tapi harus sama dengan Tipe Encoding saat generate token
             var key = Encoding.ASCII.GetBytes(secret);
@@ -29,6 +35,7 @@ namespace Mango.Service.OrderApi.Extention
                 //Tambahkan JwtBearer
             }).AddJwtBearer(options =>
             {
+                options.SaveToken = true;
                 //Set Parameter Validasi Token -> apa saja yang di cek dan apa dari mana perbandingan tokennya
                 options.TokenValidationParameters = new TokenValidationParameters()
                 {
