@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>mango-cartapi-local-secrets</UserSecretsId>
@@ -9,19 +9,20 @@
 
   <ItemGroup>
 		<!-- Authentication JWT -->
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.23" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
 
 		<!-- Entity Framework Core -->
-		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="9.0.23" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.23">
+		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
-	  <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="9.0.23" />
+	  <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
 
 
 	  <!-- Swagger -->
-		<PackageReference Include="Swashbuckle.AspNetCore" Version="9.0.6" />
+		<PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
   </ItemGroup>
 
 </Project>
