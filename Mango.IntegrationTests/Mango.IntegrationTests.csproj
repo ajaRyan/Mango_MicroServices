@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mango.GateAwaySolution\Mango.GateAwaySolution.csproj" />
+    <ProjectReference Include="..\Mango.Service.AuthApi\Mango.Service.AuthApi.csproj">
+      <Aliases>AuthApi</Aliases>
+    </ProjectReference>
+    <ProjectReference Include="..\Mango.Service.CouponAPI\Mango.Service.CouponAPI.csproj" />
+    <ProjectReference Include="..\Mango.Service.OrderApi\Mango.Service.OrderApi.csproj" />
+    <ProjectReference Include="..\Mango.Service.ProductApi\Mango.Service.ProductApi.csproj" />
+    <ProjectReference Include="..\Mango.Service.ShoppingCartApi\Mango.Service.ShoppingCartApi.csproj" />
+    <ProjectReference Include="..\Mango.Web\Mango.Web.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -5,7 +5,9 @@
   <Folder Name="/Gateaway/">
     <Project Path="Mango.GateAwaySolution/Mango.GateAwaySolution.csproj" Id="e33670dd-82f1-45b9-a3e6-464bfdc9a958" />
   </Folder>
-  <Folder Name="/Integration/" />
+  <Folder Name="/Integration/">
+    <Project Path="Mango.IntegrationTests/Mango.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/Services/">
     <Project Path="Mango.Service.AuthApi/Mango.Service.AuthApi.csproj" Id="8edb8212-a28f-4465-8caa-2bc05033a05f" />
     <Project Path="Mango.Service.CouponAPI/Mango.Service.CouponAPI.csproj" Id="d7116c19-72b7-4d5f-99f4-22f558727c67" />
