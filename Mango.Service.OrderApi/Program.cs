@@ -1,18 +1,21 @@
 
 using Mango.Service.OrderApi.Data;
 using Mango.Service.OrderApi.Extention;
+using Mango.Service.OrderApi.Middleware;
 using Mango.Service.OrderApi.Services;
 using Mango.Service.OrderApi.Services.IServices;
 using Mango.Service.OrderApi.Utility;
-using Microsoft.CodeAnalysis;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 # region Add Swagger untuk Bisa memakai Swagger UI Api
@@ -39,12 +42,11 @@ builder.Services.AddDbContext<ApplicationDbContext>(Option =>
     Option.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 # endregion
+var productApiUrl = builder.Configuration["ServiceUrls:ProductAPI"] ?? "https://localhost:7000";
 builder.Services.AddHttpClient("ProductAPI", c =>
 {
-    c.BaseAddress = new Uri(builder.Configuration["ServiceUrls:ProductAPI"]);
+    c.BaseAddress = new Uri(productApiUrl);
 }).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>();
-
-
 
 builder.Services.AddScoped<IProductService, ProductService>();
 
@@ -55,6 +57,7 @@ builder.AddAuthentication();
 
 var app = builder.Build();
 
+app.UseMiddleware<CorrelationIdMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -64,11 +67,35 @@ if (app.Environment.IsDevelopment())
 }
 Stripe.StripeConfiguration.ApiKey =
     builder.Configuration.GetSection("Stripe:SecretKey").Get<string>();
-app.UseHttpsRedirection();
 
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseHealthChecks("/health", new HealthCheckOptions
+{
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.ContentType = "application/json";
+        var payload = new
+        {
+            status = report.Status.ToString(),
+            service = "Mango.Service.OrderApi",
+            totalDurationMs = Math.Round(report.TotalDuration.TotalMilliseconds, 2),
+            checks = report.Entries.Select(e => new
+            {
+                name = e.Key,
+                status = e.Value.Status.ToString(),
+                description = e.Value.Description
+            })
+        };
+        await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
+    }
+});
 
 app.MapControllers();
 
@@ -78,12 +105,22 @@ app.Run();
 
 void ApplyMigrationsAndSeedData()
 {
+    if (app.Environment.IsEnvironment("Testing"))
+    {
+        return;
+    }
+
     using (var scope = app.Services.CreateScope())
     {
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        if (dbContext.Database.GetPendingMigrations().Count() > 0)
+        if (dbContext.Database.GetPendingMigrations().Any())
         {
             dbContext.Database.Migrate();
         }
     }
+}
+
+namespace Mango.Service.OrderApi
+{
+    public sealed class OrderApiEntryPoint { }
 }

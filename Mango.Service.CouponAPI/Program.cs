@@ -1,20 +1,18 @@
 using Mango.Service.CouponAPI.Data;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi;
-
-using System.Text;
-using System.Linq;
 using Mango.Service.CouponAPI.Extention;
-
-
+using Mango.Service.CouponAPI.Middleware;
+using Mango.Service.CouponAPI.Utility;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
+using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 # region Add Swagger untuk Bisa memakai Swagger UI Api
 // Configure Swagger with JWT Bearer support so protected endpoints can be tested from Swagger UI
@@ -50,17 +48,44 @@ builder.AddAuthentication();
 
 var app = builder.Build();
 
+app.UseMiddleware<CorrelationIdMiddleware>();
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-app.UseHttpsRedirection();
+
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseHttpsRedirection();
+}
 
 //Tambahkan Middleware Authentication dan Authorization
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.UseHealthChecks("/health", new HealthCheckOptions
+{
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.ContentType = "application/json";
+        var payload = new
+        {
+            status = report.Status.ToString(),
+            service = "Mango.Service.CouponAPI",
+            totalDurationMs = Math.Round(report.TotalDuration.TotalMilliseconds, 2),
+            checks = report.Entries.Select(e => new
+            {
+                name = e.Key,
+                status = e.Value.Status.ToString(),
+                description = e.Value.Description
+            })
+        };
+        await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
+    }
+});
 
 app.MapControllers();
 applyMigrations();
@@ -68,6 +93,11 @@ app.Run();
 
 void applyMigrations()
 {
+    if (app.Environment.IsEnvironment("Testing"))
+    {
+        return;
+    }
+
     using (var scope = app.Services.CreateScope())
     {
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -76,6 +106,9 @@ void applyMigrations()
             dbContext.Database.Migrate();
         }
     }
+}
 
-
+namespace Mango.Service.CouponAPI
+{
+    public sealed class CouponApiEntryPoint { }
 }

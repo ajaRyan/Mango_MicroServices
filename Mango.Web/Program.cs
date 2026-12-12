@@ -1,3 +1,4 @@
+using Mango.Web.Middleware;
 using Mango.Web.Services;
 using Mango.Web.Services.IServices;
 using Mango.Web.Utility;
@@ -7,23 +8,25 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHealthChecks();
 //Manual Add Services DI here
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<CorrelationIdDelegatingHandler>();
 
-
-builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("MangoAPI")
+    .AddHttpMessageHandler<CorrelationIdDelegatingHandler>();
 builder.Services.AddHttpClient<ICouponService, CouponService>();
 builder.Services.AddHttpClient<IAuthService, AuthService>();
 builder.Services.AddHttpClient<IProductService, ProductService>();
 builder.Services.AddHttpClient<IShoppingCartService, ShoppingCartService>();
 builder.Services.AddHttpClient<IOrderService, OrderService>();
 
-SD.CouponAPIBase = builder.Configuration["ServiceUrl:CouponApi"];
-SD.AuthApiBase = builder.Configuration["ServiceUrl:AuthApi"];
-SD.ProductAPIBase = builder.Configuration["ServiceUrl:ProductApi"];
-SD.ShoppingCartApiBase = builder.Configuration["ServiceUrl:ShoppingCartApi"];
-SD.OrderAPIBase = builder.Configuration["ServiceUrl:OrderApi"];
+SD.CouponAPIBase = builder.Configuration["ServiceUrl:CouponApi"] ?? string.Empty;
+SD.AuthApiBase = builder.Configuration["ServiceUrl:AuthApi"] ?? string.Empty;
+SD.ProductAPIBase = builder.Configuration["ServiceUrl:ProductApi"] ?? string.Empty;
+SD.ShoppingCartApiBase = builder.Configuration["ServiceUrl:ShoppingCartApi"] ?? string.Empty;
+SD.OrderAPIBase = builder.Configuration["ServiceUrl:OrderApi"] ?? string.Empty;
 
 builder.Services.AddScoped<IBaseService, BaseService>();
 builder.Services.AddScoped<ICouponService, CouponService>();
@@ -44,6 +47,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 var app = builder.Build();
 
+app.UseMiddleware<CorrelationIdMiddleware>();
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
@@ -52,7 +57,10 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    app.UseHttpsRedirection();
+}
 app.UseStaticFiles();
 app.UseRouting();
 
@@ -60,8 +68,15 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.UseHealthChecks("/health");
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+
+namespace Mango.Web
+{
+    public sealed class WebEntryPoint { }
+}

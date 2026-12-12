@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authentication;
+﻿using Mango.Service.ShoppingCartApi.Middleware;
+using Microsoft.AspNetCore.Authentication;
 using System.Net.Http.Headers;
 
 namespace Mango.Service.ShoppingCartApi.Utility
@@ -32,6 +33,16 @@ namespace Mango.Service.ShoppingCartApi.Utility
                 if (!string.IsNullOrWhiteSpace(token))
                 {
                     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                }
+
+                if (!request.Headers.Contains(CorrelationIdMiddleware.HeaderName))
+                {
+                    var correlationId = context.Items["CorrelationId"] as string
+                        ?? context.Request.Headers[CorrelationIdMiddleware.HeaderName].FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(correlationId))
+                    {
+                        request.Headers.TryAddWithoutValidation(CorrelationIdMiddleware.HeaderName, correlationId);
+                    }
                 }
             }
             return await base.SendAsync(request, cancellationToken);
