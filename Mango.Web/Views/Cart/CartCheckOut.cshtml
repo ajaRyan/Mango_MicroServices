@@ -5,83 +5,95 @@
 	ViewData["Title"] = "Checkout";
 }
 
-<form method="post">
+<nav aria-label="Breadcrumb">
+	<ol class="breadcrumb">
+		<li><a asp-controller="Home" asp-action="Index">Home</a></li>
+		<li aria-hidden="true"><i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i></li>
+		<li><a asp-action="CartIndex">Cart</a></li>
+		<li aria-hidden="true"><i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i></li>
+		<li aria-current="page" style="color: var(--fg-primary); font-weight: 600;">Checkout</li>
+	</ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+	<h1 class="section-heading">CHECKOUT</h1>
+	<a asp-action="CartIndex" class="btn btn-outline btn-sm">Back to Cart</a>
+</div>
+
+<form method="post" data-loading-form>
 	<input type="hidden" asp-for="CartHeader.UserId" />
 	<input type="hidden" asp-for="CartHeader.CartHeaderId" />
 	<input type="hidden" asp-for="CartHeader.CouponCode" />
 	<input type="hidden" asp-for="CartHeader.CartTotal" />
 	<input type="hidden" asp-for="CartHeader.Discount" />
 
-	<div class="card overflow-hidden">
-		<div class="card-header theme-inverse py-4 px-5 d-flex flex-column md:flex-row justify-content-between align-items-md-center gap-3">
-			<h1 class="h3 mb-0 fg-warning">Order Summary</h1>
-			<a asp-action="CartIndex" class="btn btn-sm btn-outline theme-warning">Back to Cart</a>
-		</div>
-
-		<div class="card-body p-5">
-			<div class="row g-6 align-items-start">
-				<div class="col-12 lg:col-7 d-flex flex-column gap-4">
-					<div class="form-field">
-						<label asp-for="CartHeader.Name" class="form-label">Name</label>
-						<input asp-for="CartHeader.Name" placeholder="Name..." class="form-control" />
-						<span asp-validation-for="CartHeader.Name" class="fg-danger text-sm"></span>
-					</div>
-					<div class="form-field">
-						<label asp-for="CartHeader.Email" class="form-label">Email</label>
-						<input asp-for="CartHeader.Email" placeholder="Email..." class="form-control" />
-						<span asp-validation-for="CartHeader.Email" class="fg-danger text-sm"></span>
-					</div>
-					<div class="form-field">
-						<label asp-for="CartHeader.Phone" class="form-label">Phone</label>
-						<input asp-for="CartHeader.Phone" placeholder="Phone number..." class="form-control" />
-						<span asp-validation-for="CartHeader.Phone" class="fg-danger text-sm"></span>
-					</div>
-					<div class="alert theme-info text-sm mb-0">
-						Order will be ready in 30 minutes after placing order. If you place order when restaurant is closed it will be ready next day.
-					</div>
+	<div class="split-layout">
+		<div class="shop-card">
+			<div class="shop-card-header">
+				<h2 style="font-size: 1.125rem; margin: 0;">Contact &amp; Delivery Details</h2>
+			</div>
+			<div class="shop-card-body d-flex flex-column gap-4">
+				<div class="shop-field">
+					<label asp-for="CartHeader.Name" class="shop-label">Name</label>
+					<input asp-for="CartHeader.Name" placeholder="Full name..." class="shop-input" />
+					<span asp-validation-for="CartHeader.Name" class="field-validation-error"></span>
 				</div>
-
-				<div class="col-12 lg:col-5">
-					<div class="card overflow-hidden">
-						<div class="card-body p-5 d-flex flex-column gap-3">
-							<div class="d-none lg:d-block fw-semibold fg-danger text-sm pb-2 border-bottom">
-								<div class="row">
-									<div class="col-6">Product Details</div>
-									<div class="col-3">Price</div>
-									<div class="col-3 text-end">Count</div>
-								</div>
-							</div>
-
-							@foreach (var cartObj in Model.CartDetails)
-							{
-								<div class="row align-items-center py-2 border-bottom">
-									<div class="col-6 fw-medium">@cartObj.Product.ProductName</div>
-									<div class="col-3 font-tabular-nums text-sm">@cartObj.Product.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</div>
-									<div class="col-3 text-end font-tabular-nums text-sm">@cartObj.Count</div>
-								</div>
-							}
-
-							<div class="text-center pt-2">
-								<div class="h5 fg-danger mb-1 font-tabular-nums">
-									Order Total : @Model.CartHeader.CartTotal.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
-								</div>
-								@if (Model.CartHeader.Discount > 0)
-								{
-									<div class="fg-success text-sm fw-semibold font-tabular-nums">
-										Order Discount : @Model.CartHeader.Discount.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
-									</div>
-								}
-							</div>
-						</div>
-						<div class="card-footer p-4">
-							<button type="submit" class="btn btn-solid theme-success w-100">
-								<span>Place Order</span>
-							</button>
-						</div>
-					</div>
+				<div class="shop-field">
+					<label asp-for="CartHeader.Email" class="shop-label">Email</label>
+					<input asp-for="CartHeader.Email" placeholder="Email address..." class="shop-input" />
+					<span asp-validation-for="CartHeader.Email" class="field-validation-error"></span>
+				</div>
+				<div class="shop-field">
+					<label asp-for="CartHeader.Phone" class="shop-label">Phone</label>
+					<input asp-for="CartHeader.Phone" placeholder="Phone number..." class="shop-input" />
+					<span asp-validation-for="CartHeader.Phone" class="field-validation-error"></span>
+				</div>
+				<div class="shop-alert shop-alert-info">
+					<i class="bi bi-clock" aria-hidden="true"></i>
+					Order will be ready in 30 minutes after placing order. If you place order when restaurant is closed it will be ready next day.
 				</div>
 			</div>
 		</div>
+
+		<aside class="shop-card" aria-label="Order summary">
+			<div class="shop-card-header">
+				<h2 style="font-size: 1.125rem; margin: 0;">Order Summary</h2>
+			</div>
+			<div class="shop-card-body d-flex flex-column gap-3">
+				@foreach (var cartObj in Model.CartDetails)
+				{
+					<div class="summary-row" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem;">
+						<div>
+							<div style="font-weight: 600;">@cartObj.Product.ProductName</div>
+							<div class="text-secondary" style="font-size: 0.8125rem;">Qty: @cartObj.Count</div>
+						</div>
+						<div class="tabular-nums" style="font-weight: 600;">
+							@cartObj.Product.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
+						</div>
+					</div>
+				}
+
+				@if (Model.CartHeader.Discount > 0)
+				{
+					<div class="summary-row">
+						<span class="text-secondary">Order Discount</span>
+						<span class="tabular-nums" style="color: var(--accent-success); font-weight: 600;">
+							-@Model.CartHeader.Discount.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
+						</span>
+					</div>
+				}
+
+				<div class="summary-row summary-total">
+					<span>Order Total</span>
+					<span class="tabular-nums">@Model.CartHeader.CartTotal.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
+				</div>
+
+				<button type="submit" class="btn btn-primary btn-block mt-2">
+					<span>Place Order</span>
+					<i class="bi bi-check2-circle" aria-hidden="true"></i>
+				</button>
+			</div>
+		</aside>
 	</div>
 </form>
 

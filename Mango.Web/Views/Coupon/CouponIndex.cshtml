@@ -4,40 +4,48 @@
 	ViewData["Title"] = "Coupons";
 }
 
-<div class="card overflow-hidden">
-	<div class="card-header theme-inverse py-4 px-5 d-flex flex-column md:flex-row justify-content-between align-items-md-center gap-3">
-		<h1 class="h3 mb-0">Coupons List</h1>
-		<a asp-action="CouponCreate" class="btn btn-sm btn-solid theme-primary">
-			<i class="bi bi-plus-square"></i> Create New Coupon
+<div class="shop-card">
+	<div class="shop-card-header">
+		<h1 class="section-heading" style="font-size: 1.5rem;">COUPONS LIST</h1>
+		<a asp-action="CouponCreate" class="btn btn-sm btn-primary">
+			<i class="bi bi-plus-lg" aria-hidden="true"></i>
+			<span>Create New Coupon</span>
 		</a>
 	</div>
-	<div class="card-body p-5">
-		<div class="table-responsive">
-			<table class="table table-hover align-middle mb-0">
-				<thead>
-					<tr>
-						<th>Coupon Code</th>
-						<th>Discount Amount</th>
-						<th>Minimum Amount</th>
-						<th class="text-end">Actions</th>
-					</tr>
-				</thead>
-				<tbody>
-					@foreach (var item in Model)
-					{
+	<div class="shop-card-body">
+		@if (Model == null || !Model.Any())
+		{
+			<div class="text-center text-secondary py-4">No coupons found.</div>
+		}
+		else
+		{
+			<div class="shop-table-wrap">
+				<table class="shop-table">
+					<thead>
 						<tr>
-							<td class="fw-semibold">@item.CouponCode</td>
-							<td class="font-tabular-nums">@((item.DiscountAmount).ToString("c", CultureInfo.GetCultureInfo("id-ID")))</td>
-							<td class="font-tabular-nums">@((item.MinDiscount).ToString("c", CultureInfo.GetCultureInfo("id-ID")))</td>
-							<td class="text-end">
-								<a class="btn btn-sm btn-solid theme-danger" asp-action="CouponDelete" asp-route-CouponId="@item.CouponId" aria-label="Delete @item.CouponCode">
-									<i class="bi bi-trash"></i>
-								</a>
-							</td>
+							<th>Coupon Code</th>
+							<th>Discount Amount</th>
+							<th>Minimum Amount</th>
+							<th class="text-end">Actions</th>
 						</tr>
-					}
-				</tbody>
-			</table>
-		</div>
+					</thead>
+					<tbody>
+						@foreach (var item in Model)
+						{
+							<tr>
+								<td style="font-weight: 600;">@item.CouponCode</td>
+								<td class="tabular-nums">@((item.DiscountAmount).ToString("c", CultureInfo.GetCultureInfo("id-ID")))</td>
+								<td class="tabular-nums">@((item.MinDiscount).ToString("c", CultureInfo.GetCultureInfo("id-ID")))</td>
+								<td class="text-end">
+									<a class="btn btn-icon btn-danger-outline" asp-action="CouponDelete" asp-route-CouponId="@item.CouponId" aria-label="Delete @item.CouponCode">
+										<i class="bi bi-trash3" aria-hidden="true"></i>
+									</a>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
 	</div>
 </div>

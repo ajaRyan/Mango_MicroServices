@@ -3,48 +3,38 @@
 	ViewData["Title"] = "Delete Product";
 }
 
-<form asp-action="ProductDelete" method="post">
-	<div class="card mx-auto overflow-hidden" style="max-width: 48rem;">
-		<div class="card-header theme-inverse py-4 px-5">
-			<h1 class="h3 mb-0 text-center">Delete Product</h1>
+<form asp-action="ProductDelete" method="post" data-loading-form>
+	<div class="shop-card mx-auto" style="max-width: 44rem;">
+		<div class="shop-card-header">
+			<h1 class="section-heading" style="font-size: 1.5rem;">DELETE PRODUCT</h1>
+			<a asp-action="ProductIndex" class="btn btn-sm btn-outline">Back to List</a>
 		</div>
-		<div class="card-body p-5 d-flex flex-column gap-4">
+		<div class="shop-card-body d-flex flex-column gap-4">
 			<input asp-for="@Model.ProductId" hidden />
-			<div class="form-field">
-				<label asp-for="ProductName" class="form-label">Name</label>
-				<input disabled asp-for="ProductName" class="form-control" />
-				<span asp-validation-for="ProductName" class="fg-danger text-sm"></span>
+			<div class="shop-field">
+				<label asp-for="ProductName" class="shop-label">Name</label>
+				<input disabled asp-for="ProductName" class="shop-input" />
 			</div>
-			<div class="form-field">
-				<label asp-for="CategoryName" class="form-label">Category Name</label>
-				<input disabled asp-for="CategoryName" class="form-control" />
-				<span asp-validation-for="CategoryName" class="fg-danger text-sm"></span>
+			<div class="shop-field">
+				<label asp-for="CategoryName" class="shop-label">Category Name</label>
+				<input disabled asp-for="CategoryName" class="shop-input" />
 			</div>
-			<div class="form-field">
-				<label asp-for="Description" class="form-label">Description</label>
-				<input disabled asp-for="Description" class="form-control" />
-				<span asp-validation-for="Description" class="fg-danger text-sm"></span>
+			<div class="shop-field">
+				<label asp-for="Description" class="shop-label">Description</label>
+				<input disabled asp-for="Description" class="shop-input" />
 			</div>
-			<div class="form-field">
-				<label asp-for="ImageUrl" class="form-label">ImageUrl</label>
-				<input disabled asp-for="ImageUrl" class="form-control" />
-				<span asp-validation-for="ImageUrl" class="fg-danger text-sm"></span>
+			<div class="shop-field">
+				<label asp-for="ImageUrl" class="shop-label">ImageUrl</label>
+				<input disabled asp-for="ImageUrl" class="shop-input" />
 			</div>
-			<div class="form-field">
-				<label asp-for="Price" class="form-label">Price</label>
-				<input disabled asp-for="Price" class="form-control" />
-				<span asp-validation-for="Price" class="fg-danger text-sm"></span>
+			<div class="shop-field">
+				<label asp-for="Price" class="shop-label">Price</label>
+				<input disabled asp-for="Price" class="shop-input" />
 			</div>
 		</div>
-		<div class="card-footer p-4">
-			<div class="row g-3">
-				<div class="col-12 md:col-6">
-					<a asp-action="ProductIndex" class="btn btn-outline theme-secondary w-100">Back to List</a>
-				</div>
-				<div class="col-12 md:col-6">
-					<input type="submit" value="Delete" class="btn btn-solid theme-danger w-100" />
-				</div>
-			</div>
+		<div class="shop-card-footer d-flex flex-wrap gap-3 justify-content-end">
+			<a asp-action="ProductIndex" class="btn btn-outline">Cancel</a>
+			<input type="submit" value="Delete" class="btn btn-danger" />
 		</div>
 	</div>
 </form>

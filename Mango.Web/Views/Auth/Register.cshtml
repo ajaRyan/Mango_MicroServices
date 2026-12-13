@@ -3,46 +3,56 @@
 	ViewData["Title"] = "Register";
 }
 
-<form method="post">
-	<div class="card mx-auto p-6" style="max-width: 32rem;">
-		<div class="text-center mb-5">
-			<h1 class="h2 mb-1">Register</h1>
-			<p class="fg-3 text-sm mb-0">Create a new Mango account</p>
-		</div>
+<div class="mx-auto" style="max-width: 30rem;">
+	<form method="post" data-loading-form>
+		<div class="shop-card">
+			<div class="shop-card-body d-flex flex-column gap-4">
+				<div class="text-center">
+					<h1 class="section-heading" style="font-size: 1.75rem;">CREATE ACCOUNT</h1>
+					<p class="text-secondary mt-2 mb-0" style="font-size: 0.9375rem;">Join Mango to start shopping</p>
+				</div>
 
-		<div class="d-flex flex-column gap-4">
-			<div class="form-field">
-				<label asp-for="Email" class="form-label">Email</label>
-				<input asp-for="Email" class="form-control" placeholder="Email..." />
-				<span asp-validation-for="Email" class="fg-danger text-sm"></span>
-			</div>
-			<div class="form-field">
-				<label asp-for="Name" class="form-label">Name</label>
-				<input asp-for="Name" class="form-control" placeholder="Name..." />
-				<span asp-validation-for="Name" class="fg-danger text-sm"></span>
-			</div>
-			<div class="form-field">
-				<label asp-for="PhoneNumber" class="form-label">Phone Number</label>
-				<input asp-for="PhoneNumber" class="form-control" placeholder="PhoneNumber..." />
-				<span asp-validation-for="PhoneNumber" class="fg-danger text-sm"></span>
-			</div>
-			<div class="form-field">
-				<label asp-for="Password" class="form-label">Password</label>
-				<input asp-for="Password" type="password" class="form-control" placeholder="Password..." />
-				<span asp-validation-for="Password" class="fg-danger text-sm"></span>
-			</div>
-			<div class="form-field">
-				<label asp-for="Role" class="form-label">Role</label>
-				<select class="form-control" asp-for="Role" asp-items="ViewBag.ListRole">
-					<option value="">-- Select Role --</option>
-				</select>
-			</div>
-			<div class="pt-2">
-				<button type="submit" value="submit" class="btn btn-solid theme-primary w-100">Register</button>
+				<div class="shop-field">
+					<label asp-for="Email" class="shop-label">Email</label>
+					<input asp-for="Email" class="shop-input" placeholder="Email..." autocomplete="email" />
+					<span asp-validation-for="Email" class="field-validation-error"></span>
+				</div>
+
+				<div class="shop-field">
+					<label asp-for="Name" class="shop-label">Name</label>
+					<input asp-for="Name" class="shop-input" placeholder="Full name..." autocomplete="name" />
+					<span asp-validation-for="Name" class="field-validation-error"></span>
+				</div>
+
+				<div class="shop-field">
+					<label asp-for="PhoneNumber" class="shop-label">Phone Number</label>
+					<input asp-for="PhoneNumber" class="shop-input" placeholder="Phone number..." autocomplete="tel" />
+					<span asp-validation-for="PhoneNumber" class="field-validation-error"></span>
+				</div>
+
+				<div class="shop-field">
+					<label asp-for="Password" class="shop-label">Password</label>
+					<input asp-for="Password" type="password" class="shop-input" placeholder="Password..." autocomplete="new-password" />
+					<span asp-validation-for="Password" class="field-validation-error"></span>
+				</div>
+
+				<div class="shop-field">
+					<label asp-for="Role" class="shop-label">Role</label>
+					<select class="shop-select" asp-for="Role" asp-items="ViewBag.ListRole">
+						<option value="">-- Select Role --</option>
+					</select>
+				</div>
+
+				<button type="submit" value="submit" class="btn btn-primary btn-block">Register</button>
+
+				<p class="text-center text-secondary mb-0" style="font-size: 0.875rem;">
+					Already have an account?
+					<a asp-action="Login" style="font-weight: 600; text-decoration: underline;">Login</a>
+				</p>
 			</div>
 		</div>
-	</div>
-</form>
+	</form>
+</div>
 
 @section Scripts {
 	<partial name="_ValidationScriptsPartial" />

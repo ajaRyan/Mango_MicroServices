@@ -1,63 +1,29 @@
 ﻿@{
 	ViewData["Title"] = "Orders";
 	var status = Context.Request.Query["status"];
-	var approve = string.Empty;
-	var inProccess = string.Empty;
-	var pending = string.Empty;
-	var cancelled = string.Empty;
-	var completed = string.Empty;
-	var all = string.Empty;
-
-	switch (status)
-	{
-		case "approved":
-			approve = "active";
-			break;
-		case "inProccess":
-			inProccess = "active";
-			break;
-		case "cancelled":
-			cancelled = "active";
-			break;
-		case "pending":
-			pending = "active";
-			break;
-		case "completed":
-			completed = "active";
-			break;
-		default:
-			all = "active";
-			break;
-	}
+	var approve = status == "approved" ? "active" : string.Empty;
+	var inProccess = status == "inProccess" ? "active" : string.Empty;
+	var cancelled = status == "cancelled" ? "active" : string.Empty;
+	var pending = status == "pending" ? "active" : string.Empty;
+	var completed = status == "completed" ? "active" : string.Empty;
+	var all = string.IsNullOrEmpty(status) || status == "all" ? "active" : string.Empty;
 }
 
-<div class="card overflow-hidden">
-	<div class="card-header theme-inverse py-4 px-5 d-flex flex-column gap-3">
-		<h1 class="h3 mb-0">Order List</h1>
-		<ul class="nav nav-pills flex-wrap gap-2">
-			<li class="nav-item">
-				<a class="nav-link @approve" asp-controller="Order" asp-action="OrderIndex" asp-route-status="approved">Approved Orders</a>
-			</li>
-			<li class="nav-item">
-				<a class="nav-link @inProccess" asp-controller="Order" asp-action="OrderIndex" asp-route-status="inProccess">InProccess</a>
-			</li>
-			<li class="nav-item">
-				<a class="nav-link @cancelled" asp-controller="Order" asp-action="OrderIndex" asp-route-status="cancelled">Cancelled Orders</a>
-			</li>
-			<li class="nav-item">
-				<a class="nav-link @pending" asp-controller="Order" asp-action="OrderIndex" asp-route-status="pending">Pending Orders</a>
-			</li>
-			<li class="nav-item">
-				<a class="nav-link @completed" asp-controller="Order" asp-action="OrderIndex" asp-route-status="completed">Completed Orders</a>
-			</li>
-			<li class="nav-item">
-				<a class="nav-link @all" asp-controller="Order" asp-action="OrderIndex" asp-route-status="all">All</a>
-			</li>
-		</ul>
+<div class="shop-card">
+	<div class="shop-card-header">
+		<h1 class="section-heading" style="font-size: 1.5rem;">ORDER LIST</h1>
+		<div class="filter-pills" role="navigation" aria-label="Order status filters">
+			<a class="filter-pill @approve" asp-controller="Order" asp-action="OrderIndex" asp-route-status="approved">Approved</a>
+			<a class="filter-pill @inProccess" asp-controller="Order" asp-action="OrderIndex" asp-route-status="inProccess">In Process</a>
+			<a class="filter-pill @cancelled" asp-controller="Order" asp-action="OrderIndex" asp-route-status="cancelled">Cancelled</a>
+			<a class="filter-pill @pending" asp-controller="Order" asp-action="OrderIndex" asp-route-status="pending">Pending</a>
+			<a class="filter-pill @completed" asp-controller="Order" asp-action="OrderIndex" asp-route-status="completed">Completed</a>
+			<a class="filter-pill @all" asp-controller="Order" asp-action="OrderIndex" asp-route-status="all">All</a>
+		</div>
 	</div>
-	<div class="card-body p-5">
-		<div class="table-responsive">
-			<table id="tblData" class="table table-bordered table-striped align-middle mb-0" style="width: 100%;">
+	<div class="shop-card-body">
+		<div class="shop-table-wrap">
+			<table id="tblData" class="shop-table" style="width: 100%;">
 				<thead>
 					<tr>
 						<th>ID</th>
@@ -75,5 +41,5 @@
 </div>
 
 @section Scripts {
-	<script src="~/js/Order.js"></script>
+	<script src="~/js/Order.js" asp-append-version="true"></script>
 }

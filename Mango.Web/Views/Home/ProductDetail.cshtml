@@ -1,42 +1,71 @@
 ﻿@using System.Globalization
-@model ProductDto;
+@model ProductDto
 @{
 	ViewData["Title"] = Model.ProductName;
 }
 
-<form method="post">
+<nav aria-label="Breadcrumb">
+	<ol class="breadcrumb">
+		<li><a asp-action="Index">Home</a></li>
+		<li aria-hidden="true"><i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i></li>
+		@if (!string.IsNullOrWhiteSpace(Model.CategoryName))
+		{
+			<li><span>@Model.CategoryName</span></li>
+			<li aria-hidden="true"><i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i></li>
+		}
+		<li aria-current="page" style="color: var(--fg-primary); font-weight: 600;">@Model.ProductName</li>
+	</ol>
+</nav>
+
+<form method="post" data-loading-form>
 	<input type="hidden" asp-for="ProductId" />
-	<div class="card overflow-hidden">
-		<div class="card-header theme-inverse d-flex flex-column md:flex-row justify-content-between align-items-md-center gap-2 py-4 px-5">
-			<h1 class="h3 mb-0">@Model.ProductName</h1>
-			<span class="h4 mb-0 fg-warning font-tabular-nums">@Model.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
+
+	<div class="split-layout split-layout-even">
+		<div class="detail-media-box">
+			<img src="@Model.ImageUrl" alt="@Model.ProductName" />
 		</div>
-		<div class="card-body p-5">
-			<div class="row g-6 align-items-start">
-				<div class="col-12 lg:col-4 text-center">
-					<img src="@Model.ImageUrl" alt="@Model.ProductName" class="card-img img-fluid product-card-img" />
-				</div>
-				<div class="col-12 lg:col-8 d-flex flex-column gap-4">
-					<div>
-						<span class="badge badge-subtle theme-primary badge-lg">@Model.CategoryName</span>
-					</div>
-					<p class="fg-2 mb-0">@Model.Description</p>
-					<div class="form-field" style="max-width: 14rem;">
-						<label asp-for="Count" class="form-label">Quantity</label>
-						<input asp-for="Count" class="form-control" />
-						<span asp-validation-for="Count" class="fg-danger text-sm"></span>
-					</div>
+
+		<div class="d-flex flex-column gap-4">
+			<div>
+				@if (!string.IsNullOrWhiteSpace(Model.CategoryName))
+				{
+					<span class="shop-badge mb-3">@Model.CategoryName</span>
+				}
+				<h1 class="section-heading mb-3">@Model.ProductName</h1>
+				<div class="display-heading tabular-nums" style="font-size: 1.875rem;">
+					@Model.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
 				</div>
 			</div>
-		</div>
-		<div class="card-footer p-4">
-			<div class="row g-3">
-				<div class="col-12 md:col-6">
-					<a asp-action="Index" class="btn btn-outline theme-secondary w-100">Back to List</a>
+
+			<p class="text-secondary mb-0" style="font-size: 1rem; line-height: 1.65;">
+				@Model.Description
+			</p>
+
+			<div style="border-top: 1px solid var(--border-subtle); padding-top: 1.25rem;">
+				<label asp-for="Count" class="shop-label mb-2" style="display: block;">Quantity</label>
+				<div class="d-flex flex-wrap align-items-center gap-3">
+					<div class="qty-stepper" data-qty-stepper>
+						<button type="button" class="qty-stepper-btn" data-qty-dec aria-label="Decrease quantity">
+							<i class="bi bi-dash-lg" aria-hidden="true"></i>
+						</button>
+						<input asp-for="Count" type="number" min="1" max="999" class="qty-stepper-input" aria-label="Quantity" />
+						<button type="button" class="qty-stepper-btn" data-qty-inc aria-label="Increase quantity">
+							<i class="bi bi-plus-lg" aria-hidden="true"></i>
+						</button>
+					</div>
+					<button type="submit" class="btn btn-primary" style="flex: 1 1 200px;">
+						<i class="bi bi-bag-plus" aria-hidden="true"></i>
+						<span>Add to Cart</span>
+					</button>
 				</div>
-				<div class="col-12 md:col-6">
-					<button type="submit" class="btn btn-solid theme-primary w-100">Add to Cart</button>
-				</div>
+				<span asp-validation-for="Count" class="field-validation-error mt-2" style="display: block;"></span>
+			</div>
+
+			<div class="pt-2">
+				<a asp-action="Index" class="btn btn-outline">
+					<i class="bi bi-arrow-left" aria-hidden="true"></i>
+					<span>Back to Shop</span>
+				</a>
 			</div>
 		</div>
 	</div>

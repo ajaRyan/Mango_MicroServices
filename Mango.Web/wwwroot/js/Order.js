@@ -38,7 +38,7 @@ function loadDataTable(status) {
             {
                 data: 'orderHeaderId',
                 render: function (data) {
-                    return '<a href="/Order/OrderDetails/?id=' + data + '" class="btn btn-sm btn-solid theme-primary" aria-label="Order Details"><i class="bi bi-pencil-square"></i></a>';
+                    return '<a href="/Order/OrderDetails/?id=' + data + '" class="btn btn-sm btn-primary" aria-label="Order Details"><i class="bi bi-pencil-square" aria-hidden="true"></i></a>';
                 },
                 width: '10%'
             }

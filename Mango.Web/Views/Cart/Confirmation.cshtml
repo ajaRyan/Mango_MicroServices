@@ -3,11 +3,23 @@
 	ViewData["Title"] = "Order Confirmation";
 }
 
-<div class="card p-6 text-center mx-auto" style="max-width: 48rem;">
-	<h1 class="h2 fg-info mb-3">Thank you for your order!</h1>
-	<p class="fg-2 mb-4">We have received your order and will begin processing it shortly.</p>
-	<div class="mb-5">
-		<span class="badge badge-subtle theme-warning badge-lg">Order ID - @Model</span>
+<div class="shop-card mx-auto text-center" style="max-width: 44rem;">
+	<div class="shop-card-body d-flex flex-column align-items-center gap-3" style="padding: 2.5rem 1.5rem;">
+		<span class="shop-badge shop-badge-success">
+			<i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+			<span>Order Confirmed</span>
+		</span>
+		<h1 class="section-heading">Thank you for your order!</h1>
+		<p class="text-secondary mb-0" style="max-width: 42ch;">
+			We have received your order and will begin processing it shortly.
+		</p>
+		<div class="shop-badge shop-badge-warning tabular-nums" style="font-size: 0.9375rem; padding: 0.5rem 1rem;">
+			Order ID #@Model
+		</div>
+		<img src="/Image/order.png" alt="Order Confirmation" style="max-width: 340px; width: 100%; border-radius: var(--radius-md); margin-top: 0.5rem;" />
+		<div class="d-flex flex-wrap justify-content-center gap-3 mt-3">
+			<a asp-controller="Home" asp-action="Index" class="btn btn-primary">Continue Shopping</a>
+			<a asp-controller="Order" asp-action="OrderIndex" class="btn btn-outline">View Orders</a>
+		</div>
 	</div>
-	<img src="/Image/order.png" alt="Order Confirmation" class="img-fluid rounded mx-auto" style="max-width: 80%;" />
 </div>

@@ -1,31 +1,227 @@
 ﻿@using System.Globalization
+@model IEnumerable<ProductDto>
 @{
 	ViewData["Title"] = "Home Page";
+	var products = Model?.ToList() ?? new List<ProductDto>();
+	var categories = products
+		.Select(p => p.CategoryName)
+		.Where(c => !string.IsNullOrWhiteSpace(c))
+		.Distinct(StringComparer.OrdinalIgnoreCase)
+		.OrderBy(c => c)
+		.ToList();
+	var featured = products.FirstOrDefault();
+	var initialQuery = Context.Request.Query["q"].ToString();
 }
-@model IEnumerable<ProductDto>
 
-<form>
-	<div class="row g-6">
-		@foreach (var item in Model)
-		{
-			<div class="col-12 md:col-6 lg:col-3 d-flex">
-				<div class="card w-100 hover-lift overflow-hidden">
-					<img src="@item.ImageUrl" class="card-img-top product-card-img" alt="@item.ProductName" loading="lazy" />
-					<div class="card-body d-flex flex-column gap-3">
-						<div class="d-flex justify-content-between align-items-start gap-2">
-							<h3 class="h5 mb-0">@item.ProductName</h3>
-							<span class="badge badge-subtle theme-warning flex-shrink-0">@item.CategoryName</span>
+<section class="hero-banner" aria-label="Storefront introduction">
+	<div>
+		<h1 class="hero-title">FIND PRODUCTS THAT MATCH YOUR STYLE</h1>
+		<p class="hero-subtitle">
+			Browse our curated collection of quality products designed to bring comfort, utility, and everyday value to your doorstep.
+		</p>
+		<div class="d-flex flex-wrap gap-3">
+			<a href="#catalog" class="btn btn-primary">Shop Now</a>
+			@if (!User.Identity.IsAuthenticated)
+			{
+				<a asp-controller="Auth" asp-action="Register" class="btn btn-outline">Create Account</a>
+			}
+		</div>
+		<div class="hero-stats">
+			<div>
+				<div class="hero-stat-value tabular-nums">@products.Count</div>
+				<div class="hero-stat-label">Available Products</div>
+			</div>
+			<div>
+				<div class="hero-stat-value tabular-nums">@categories.Count</div>
+				<div class="hero-stat-label">Categories</div>
+			</div>
+			<div>
+				<div class="hero-stat-value">24/7</div>
+				<div class="hero-stat-label">Online Ordering</div>
+			</div>
+		</div>
+	</div>
+
+	@if (featured != null)
+	{
+		<div class="hero-showcase-card">
+			<a asp-action="ProductDetail" asp-route-productId="@featured.ProductId" style="display: block;">
+				<img src="@featured.ImageUrl" alt="@featured.ProductName" class="hero-showcase-img" />
+				<div class="d-flex justify-content-between align-items-center gap-3 mt-3">
+					<div>
+						<span class="shop-badge mb-2">Featured</span>
+						<h2 style="font-size: 1.125rem; margin: 0;">@featured.ProductName</h2>
+					</div>
+					<span class="product-price tabular-nums">@featured.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
+				</div>
+			</a>
+		</div>
+	}
+</section>
+
+<section id="catalog" aria-labelledby="catalogHeading">
+	<div class="catalog-toolbar">
+		<div>
+			<h2 id="catalogHeading" class="section-heading">OUR PRODUCTS</h2>
+			<p class="text-secondary mb-0 mt-1" id="catalogCountText" style="font-size: 0.9375rem;">
+				Showing @products.Count @(products.Count == 1 ? "product" : "products")
+			</p>
+		</div>
+
+		<div style="min-width: min(100%, 280px);">
+			<div style="position: relative;">
+				<i class="bi bi-search nav-search-icon" aria-hidden="true"></i>
+				<input type="search"
+					   id="catalogSearchInput"
+					   class="shop-input shop-input-pill"
+					   style="padding-inline-start: 2.75rem;"
+					   value="@initialQuery"
+					   placeholder="Filter products by name..."
+					   aria-label="Filter products by name" />
+			</div>
+		</div>
+	</div>
+
+	@if (categories.Count > 0)
+	{
+		<div class="filter-pills mb-4" role="group" aria-label="Filter by category">
+			<button type="button" class="filter-pill active" data-category-filter="all" aria-pressed="true">All</button>
+			@foreach (var cat in categories)
+			{
+				<button type="button" class="filter-pill" data-category-filter="@cat" aria-pressed="false">@cat</button>
+			}
+		</div>
+	}
+
+	@if (products.Count == 0)
+	{
+		<div class="shop-card">
+			<div class="shop-card-body text-center" style="padding-block: 3.5rem;">
+				<i class="bi bi-bag-x" style="font-size: 2.5rem; color: var(--fg-muted);" aria-hidden="true"></i>
+				<h3 class="mt-3 mb-2" style="font-size: 1.25rem;">No products available</h3>
+				<p class="text-secondary mb-0">Please check back soon or contact an administrator to add products.</p>
+			</div>
+		</div>
+	}
+	else
+	{
+		<div class="product-grid" id="productGrid">
+			@foreach (var item in products)
+			{
+				<article class="product-card"
+						 data-product-card
+						 data-name="@item.ProductName.ToLowerInvariant()"
+						 data-category="@(item.CategoryName ?? string.Empty)">
+					<a asp-action="ProductDetail" asp-route-productId="@item.ProductId" class="product-media" aria-label="View @item.ProductName">
+						<img src="@item.ImageUrl" alt="@item.ProductName" loading="lazy" />
+					</a>
+					<div class="product-card-body">
+						<div class="d-flex justify-content-between align-items-center gap-2">
+							<span class="shop-badge">@item.CategoryName</span>
 						</div>
-						<div class="fg-primary fw-bold fs-lg font-tabular-nums">
+						<h3 class="product-title">
+							<a asp-action="ProductDetail" asp-route-productId="@item.ProductId">@item.ProductName</a>
+						</h3>
+						<div class="product-price tabular-nums">
 							@item.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
 						</div>
-						<p class="fg-2 text-sm mb-0 flex-grow-1">@item.Description</p>
-						<div class="pt-2">
-							<a asp-action="ProductDetail" asp-route-productId="@item.ProductId" class="btn btn-solid theme-success w-100">Details</a>
+						<p class="product-desc">@item.Description</p>
+						<div class="mt-2">
+							<a asp-action="ProductDetail" asp-route-productId="@item.ProductId" class="btn btn-primary btn-block">
+								View Details
+							</a>
 						</div>
 					</div>
-				</div>
+				</article>
+			}
+		</div>
+
+		<div id="catalogEmptyState" class="shop-card mt-4" hidden>
+			<div class="shop-card-body text-center" style="padding-block: 3rem;">
+				<i class="bi bi-search" style="font-size: 2rem; color: var(--fg-muted);" aria-hidden="true"></i>
+				<h3 class="mt-3 mb-2" style="font-size: 1.25rem;">No matching products</h3>
+				<p class="text-secondary mb-4">Try clearing your search term or selecting a different category.</p>
+				<button type="button" id="resetFiltersBtn" class="btn btn-outline">Reset Filters</button>
 			</div>
-		}
-	</div>
-</form>
+		</div>
+	}
+</section>
+
+@section Scripts {
+	<script>
+		document.addEventListener('DOMContentLoaded', () => {
+			const cards = Array.from(document.querySelectorAll('[data-product-card]'));
+			if (cards.length === 0) return;
+
+			const searchInput = document.getElementById('catalogSearchInput');
+			const headerSearchInput = document.getElementById('headerSearchInput');
+			const pills = Array.from(document.querySelectorAll('[data-category-filter]'));
+			const countText = document.getElementById('catalogCountText');
+			const emptyState = document.getElementById('catalogEmptyState');
+			const resetBtn = document.getElementById('resetFiltersBtn');
+
+			let activeCategory = 'all';
+
+			const applyFilters = () => {
+				const q = (searchInput?.value || '').trim().toLowerCase();
+				let visible = 0;
+
+				cards.forEach((card) => {
+					const name = card.getAttribute('data-name') || '';
+					const cat = card.getAttribute('data-category') || '';
+					const matchesQuery = !q || name.includes(q) || cat.toLowerCase().includes(q);
+					const matchesCat = activeCategory === 'all' || cat.toLowerCase() === activeCategory.toLowerCase();
+					const show = matchesQuery && matchesCat;
+					card.style.display = show ? '' : 'none';
+					if (show) visible++;
+				});
+
+				if (countText) {
+					countText.textContent = `Showing ${visible} ${visible === 1 ? 'product' : 'products'}`;
+				}
+				if (emptyState) {
+					emptyState.hidden = visible > 0;
+				}
+			};
+
+			pills.forEach((pill) => {
+				pill.addEventListener('click', () => {
+					activeCategory = pill.getAttribute('data-category-filter') || 'all';
+					pills.forEach((p) => {
+						const isActive = p === pill;
+						p.classList.toggle('active', isActive);
+						p.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+					});
+					applyFilters();
+				});
+			});
+
+			if (searchInput) {
+				searchInput.addEventListener('input', applyFilters);
+			}
+			if (headerSearchInput && searchInput) {
+				headerSearchInput.value = searchInput.value;
+				headerSearchInput.addEventListener('input', () => {
+					searchInput.value = headerSearchInput.value;
+					applyFilters();
+				});
+			}
+
+			if (resetBtn) {
+				resetBtn.addEventListener('click', () => {
+					if (searchInput) searchInput.value = '';
+					if (headerSearchInput) headerSearchInput.value = '';
+					activeCategory = 'all';
+					pills.forEach((p) => {
+						const isAll = p.getAttribute('data-category-filter') === 'all';
+						p.classList.toggle('active', isAll);
+						p.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+					});
+					applyFilters();
+				});
+			}
+
+			applyFilters();
+		});
+	</script>
+}

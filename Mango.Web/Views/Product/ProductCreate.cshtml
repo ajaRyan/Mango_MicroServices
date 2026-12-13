@@ -3,48 +3,43 @@
 	ViewData["Title"] = "Create Product";
 }
 
-<form asp-action="ProductCreate" method="post" enctype="multipart/form-data">
-	<div class="card mx-auto overflow-hidden" style="max-width: 48rem;">
-		<div class="card-header theme-inverse py-4 px-5">
-			<h1 class="h3 mb-0 text-center">Create Product</h1>
+<form asp-action="ProductCreate" method="post" enctype="multipart/form-data" data-loading-form>
+	<div class="shop-card mx-auto" style="max-width: 44rem;">
+		<div class="shop-card-header">
+			<h1 class="section-heading" style="font-size: 1.5rem;">CREATE PRODUCT</h1>
+			<a asp-action="ProductIndex" class="btn btn-sm btn-outline">Back to List</a>
 		</div>
-		<div class="card-body p-5 d-flex flex-column gap-4">
-			<div class="form-field">
-				<label asp-for="ProductName" class="form-label">Name</label>
-				<input asp-for="ProductName" class="form-control" />
-				<span asp-validation-for="ProductName" class="fg-danger text-sm"></span>
+		<div class="shop-card-body d-flex flex-column gap-4">
+			<div class="shop-field">
+				<label asp-for="ProductName" class="shop-label">Name</label>
+				<input asp-for="ProductName" class="shop-input" />
+				<span asp-validation-for="ProductName" class="field-validation-error"></span>
 			</div>
-			<div class="form-field">
-				<label asp-for="CategoryName" class="form-label">Category Name</label>
-				<input asp-for="CategoryName" class="form-control" />
-				<span asp-validation-for="CategoryName" class="fg-danger text-sm"></span>
+			<div class="shop-field">
+				<label asp-for="CategoryName" class="shop-label">Category Name</label>
+				<input asp-for="CategoryName" class="shop-input" />
+				<span asp-validation-for="CategoryName" class="field-validation-error"></span>
 			</div>
-			<div class="form-field">
-				<label asp-for="Description" class="form-label">Description</label>
-				<input asp-for="Description" class="form-control" />
-				<span asp-validation-for="Description" class="fg-danger text-sm"></span>
+			<div class="shop-field">
+				<label asp-for="Description" class="shop-label">Description</label>
+				<input asp-for="Description" class="shop-input" />
+				<span asp-validation-for="Description" class="field-validation-error"></span>
 			</div>
-			<div class="form-field">
-				<label asp-for="Image" class="form-label">Image</label>
-				<input asp-for="Image" class="form-control" />
-				<input asp-for="ImageUrl" hidden class="form-control" />
-				<span asp-validation-for="Image" class="fg-danger text-sm"></span>
+			<div class="shop-field">
+				<label asp-for="Image" class="shop-label">Image</label>
+				<input asp-for="Image" class="shop-input" />
+				<input asp-for="ImageUrl" hidden class="shop-input" />
+				<span asp-validation-for="Image" class="field-validation-error"></span>
 			</div>
-			<div class="form-field">
-				<label asp-for="Price" class="form-label">Price</label>
-				<input asp-for="Price" class="form-control" />
-				<span asp-validation-for="Price" class="fg-danger text-sm"></span>
+			<div class="shop-field">
+				<label asp-for="Price" class="shop-label">Price</label>
+				<input asp-for="Price" class="shop-input" />
+				<span asp-validation-for="Price" class="field-validation-error"></span>
 			</div>
 		</div>
-		<div class="card-footer p-4">
-			<div class="row g-3">
-				<div class="col-12 md:col-6">
-					<a asp-action="ProductIndex" class="btn btn-outline theme-secondary w-100">Back to List</a>
-				</div>
-				<div class="col-12 md:col-6">
-					<input type="submit" value="Create" class="btn btn-solid theme-success w-100" />
-				</div>
-			</div>
+		<div class="shop-card-footer d-flex flex-wrap gap-3 justify-content-end">
+			<a asp-action="ProductIndex" class="btn btn-outline">Cancel</a>
+			<input type="submit" value="Create" class="btn btn-primary" />
 		</div>
 	</div>
 </form>

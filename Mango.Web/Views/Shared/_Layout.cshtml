@@ -5,114 +5,233 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<title>@ViewData["Title"] - Mango.Web</title>
-	<script>
-		(() => {
-			const mq = window.matchMedia('(prefers-color-scheme: dark)');
-			const applyTheme = (isDark) => {
-				document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
-			};
-			applyTheme(mq.matches);
-			mq.addEventListener('change', (e) => applyTheme(e.matches));
-		})();
-	</script>
 	<script type="importmap"></script>
-	<link rel="stylesheet" href="~/css/morph-theme.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/css/design-tokens.css" asp-append-version="true" />
 	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 	<link rel="stylesheet" href="~/Mango.Web.styles.css" asp-append-version="true" />
-	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
 	<link rel="stylesheet" href="//cdn.datatables.net/2.3.6/css/dataTables.dataTables.min.css" />
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.css" />
 </head>
 <body>
-	<header class="sticky-top">
-		<nav class="navbar md:navbar-expand navbar-translucent border-bottom">
-			<div class="container">
-				<a class="navbar-brand d-flex align-items-center gap-2 fw-bold" asp-area="" asp-controller="Home" asp-action="Index">
-					<i class="bi bi-bag-heart-fill fg-primary"></i>
-					<span>Mango.Web</span>
-				</a>
-				<button class="navbar-toggler btn-icon" type="button" data-nav-drawer-toggle="mainNavDrawer" aria-controls="mainNavDrawer" aria-expanded="false" aria-label="Toggle navigation">
-					<span class="navbar-toggler-icon"></span>
+	@if (!User.Identity.IsAuthenticated)
+	{
+		<div class="promo-bar" id="promoBar" role="region" aria-label="Promotional announcement">
+			<div class="shop-container promo-bar-inner">
+				<span>
+					Sign up and get exclusive deals on your first order.
+					<a class="promo-bar-link" asp-controller="Auth" asp-action="Register">Sign Up Now</a>
+				</span>
+				<button type="button" class="promo-bar-close" id="promoBarClose" aria-label="Dismiss announcement">
+					<i class="bi bi-x-lg" aria-hidden="true"></i>
 				</button>
-				<div id="mainNavDrawer" class="md:drawer drawer-end">
-					<div class="drawer-header border-bottom">
-						<h5 class="drawer-title fw-bold">Menu</h5>
-						<button type="button" class="btn-close" data-nav-drawer-close="mainNavDrawer" aria-label="Close"></button>
-					</div>
-					<div class="drawer-body justify-content-between gap-4">
-						<ul class="navbar-nav align-items-md-center">
-							<li class="nav-item">
-								<a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-							</li>
-							<li class="nav-item">
-								<a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-							</li>
-							@if (User.IsInRole(SD.RoleAdmin))
-							{
-								<li class="nav-item position-relative">
-									<button class="nav-link d-flex align-items-center gap-1" type="button" data-menu-toggle aria-expanded="false">
-										<span>Content Management</span>
-										<i class="bi bi-chevron-down fs-xs"></i>
-									</button>
-									<ul class="menu menu-translucent">
-										<li><a class="menu-item" asp-controller="Coupon" asp-action="CouponIndex">Coupon</a></li>
-										<li><a class="menu-item" asp-controller="Product" asp-action="ProductIndex">Product</a></li>
-									</ul>
-								</li>
-							}
-							<li class="nav-item">
-								<a class="nav-link" asp-area="" asp-controller="Cart" asp-action="CartIndex" aria-label="Shopping Cart">
-									<i class="bi bi-cart"></i>
-									<span class="md:d-none">Cart</span>
-								</a>
-							</li>
-							<li class="nav-item">
-								<a class="nav-link" asp-area="" asp-controller="Order" asp-action="OrderIndex">Manage Order</a>
-							</li>
-						</ul>
-						<ul class="navbar-nav align-items-md-center gap-2">
-							@if (!User.Identity.IsAuthenticated)
-							{
-								<li class="nav-item">
-									<a class="btn btn-sm btn-outline theme-primary" asp-controller="Auth" asp-action="Login">Login</a>
-								</li>
-								<li class="nav-item">
-									<a class="btn btn-sm btn-solid theme-primary" asp-controller="Auth" asp-action="Register">Register</a>
-								</li>
-							}
-							else
-							{
-								<li class="nav-item">
-									<span class="nav-link fg-2">Hello, @User.Identity.Name</span>
-								</li>
-								<li class="nav-item">
-									<a class="btn btn-sm btn-outline theme-danger" asp-controller="Auth" asp-action="Logout">Logout</a>
-								</li>
-							}
-						</ul>
-					</div>
-				</div>
 			</div>
-		</nav>
+		</div>
+	}
+
+	<header class="site-header">
+		<div class="shop-container navbar-inner">
+			<div class="d-flex align-items-center gap-2">
+				<button class="btn btn-icon btn-ghost mobile-menu-btn"
+						type="button"
+						data-nav-drawer-toggle="mainNavDrawer"
+						aria-controls="mainNavDrawer"
+						aria-expanded="false"
+						aria-label="Open navigation menu">
+					<i class="bi bi-list" style="font-size: 1.35rem;" aria-hidden="true"></i>
+				</button>
+				<a class="brand-logo" asp-area="" asp-controller="Home" asp-action="Index">
+					<i class="bi bi-bag-heart-fill" aria-hidden="true"></i>
+					<span>MANGO</span>
+				</a>
+			</div>
+
+			<nav aria-label="Primary navigation">
+				<ul class="nav-links-desktop">
+					<li>
+						<a class="nav-link-item" asp-area="" asp-controller="Home" asp-action="Index">Shop</a>
+					</li>
+					<li>
+						<a class="nav-link-item" asp-area="" asp-controller="Order" asp-action="OrderIndex">Manage Order</a>
+					</li>
+					@if (User.IsInRole(SD.RoleAdmin))
+					{
+						<li class="nav-dropdown">
+							<button class="nav-link-item" type="button" data-menu-toggle aria-expanded="false" aria-haspopup="true">
+								<span>Content Management</span>
+								<i class="bi bi-chevron-down" style="font-size: 0.75rem;" aria-hidden="true"></i>
+							</button>
+							<ul class="nav-dropdown-menu" role="menu">
+								<li role="none">
+									<a class="nav-dropdown-item" role="menuitem" asp-controller="Coupon" asp-action="CouponIndex">
+										<i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+										<span>Coupons</span>
+									</a>
+								</li>
+								<li role="none">
+									<a class="nav-dropdown-item" role="menuitem" asp-controller="Product" asp-action="ProductIndex">
+										<i class="bi bi-box-seam" aria-hidden="true"></i>
+										<span>Products</span>
+									</a>
+								</li>
+							</ul>
+						</li>
+					}
+					<li>
+						<a class="nav-link-item" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+					</li>
+				</ul>
+			</nav>
+
+			<form class="nav-search-form" id="headerSearchForm" asp-controller="Home" asp-action="Index" method="get" role="search">
+				<i class="bi bi-search nav-search-icon" aria-hidden="true"></i>
+				<input type="search"
+					   name="q"
+					   id="headerSearchInput"
+					   class="nav-search-input"
+					   placeholder="Search for products..."
+					   aria-label="Search for products" />
+			</form>
+
+			<div class="nav-actions">
+				<a class="btn btn-icon btn-ghost" asp-area="" asp-controller="Cart" asp-action="CartIndex" aria-label="Shopping Cart">
+					<i class="bi bi-cart3" style="font-size: 1.2rem;" aria-hidden="true"></i>
+				</a>
+
+				@if (!User.Identity.IsAuthenticated)
+				{
+					<a class="btn btn-sm btn-outline" asp-controller="Auth" asp-action="Login">Login</a>
+					<a class="btn btn-sm btn-primary" asp-controller="Auth" asp-action="Register">Sign Up</a>
+				}
+				else
+				{
+					<span class="nav-user-pill">
+						<i class="bi bi-person-circle" aria-hidden="true"></i>
+						<span>@User.Identity.Name</span>
+					</span>
+					<a class="btn btn-sm btn-danger-outline" asp-controller="Auth" asp-action="Logout">Logout</a>
+				}
+			</div>
+		</div>
 	</header>
 
-	<main role="main" class="app-main py-6">
-		<div class="container">
+	<div class="mobile-drawer-backdrop" id="mainNavDrawerBackdrop" hidden></div>
+	<aside id="mainNavDrawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
+		<div class="mobile-drawer-header">
+			<span class="brand-logo" style="font-size: 1.25rem;">MANGO</span>
+			<button type="button" class="btn btn-icon btn-ghost" data-nav-drawer-close="mainNavDrawer" aria-label="Close navigation menu">
+				<i class="bi bi-x-lg" aria-hidden="true"></i>
+			</button>
+		</div>
+		<div class="mobile-drawer-body">
+			<form asp-controller="Home" asp-action="Index" method="get" role="search" class="mb-2">
+				<div style="position: relative;">
+					<i class="bi bi-search nav-search-icon" aria-hidden="true"></i>
+					<input type="search"
+						   name="q"
+						   class="nav-search-input"
+						   placeholder="Search for products..."
+						   aria-label="Search for products" />
+				</div>
+			</form>
+
+			<a class="nav-link-item" asp-area="" asp-controller="Home" asp-action="Index">
+				<i class="bi bi-shop" aria-hidden="true"></i>
+				<span>Shop</span>
+			</a>
+			<a class="nav-link-item" asp-area="" asp-controller="Cart" asp-action="CartIndex">
+				<i class="bi bi-cart3" aria-hidden="true"></i>
+				<span>Shopping Cart</span>
+			</a>
+			<a class="nav-link-item" asp-area="" asp-controller="Order" asp-action="OrderIndex">
+				<i class="bi bi-receipt" aria-hidden="true"></i>
+				<span>Manage Order</span>
+			</a>
+			@if (User.IsInRole(SD.RoleAdmin))
+			{
+				<div class="mt-2" style="padding-top: 0.75rem; border-top: 1px solid var(--border-subtle);">
+					<div class="text-muted" style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; padding: 0.25rem 0.875rem;">
+						Content Management
+					</div>
+					<a class="nav-link-item" asp-controller="Coupon" asp-action="CouponIndex">
+						<i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+						<span>Coupons</span>
+					</a>
+					<a class="nav-link-item" asp-controller="Product" asp-action="ProductIndex">
+						<i class="bi bi-box-seam" aria-hidden="true"></i>
+						<span>Products</span>
+					</a>
+				</div>
+			}
+			<a class="nav-link-item" asp-area="" asp-controller="Home" asp-action="Privacy">
+				<i class="bi bi-shield-check" aria-hidden="true"></i>
+				<span>Privacy</span>
+			</a>
+
+			<div class="mt-4 d-flex flex-column gap-2" style="padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+				@if (!User.Identity.IsAuthenticated)
+				{
+					<a class="btn btn-outline w-100" asp-controller="Auth" asp-action="Login">Login</a>
+					<a class="btn btn-primary w-100" asp-controller="Auth" asp-action="Register">Sign Up</a>
+				}
+				else
+				{
+					<div class="text-secondary" style="font-size: 0.875rem; padding-inline: 0.5rem;">
+						Signed in as <strong>@User.Identity.Name</strong>
+					</div>
+					<a class="btn btn-danger-outline w-100" asp-controller="Auth" asp-action="Logout">Logout</a>
+				}
+			</div>
+		</div>
+	</aside>
+
+	<main role="main" class="app-main">
+		<div class="shop-container">
 			@RenderBody()
-			<partial name="_Notifications" />
 		</div>
 	</main>
 
-	<footer class="app-footer py-5 mt-auto">
-		<div class="container text-center text-sm">
-			Made Not by <i class="bi bi-apple"></i>
+	<footer class="site-footer">
+		<div class="shop-container">
+			<div class="footer-grid">
+				<div>
+					<a class="brand-logo" asp-controller="Home" asp-action="Index">MANGO</a>
+					<p class="text-secondary mt-3 mb-0" style="max-width: 34ch; font-size: 0.9375rem;">
+						Quality products curated for your everyday lifestyle, powered by Mango Microservices.
+					</p>
+				</div>
+				<div>
+					<h2 style="font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 0;">Storefront</h2>
+					<ul class="footer-links">
+						<li><a asp-controller="Home" asp-action="Index">All Products</a></li>
+						<li><a asp-controller="Cart" asp-action="CartIndex">Shopping Cart</a></li>
+						<li><a asp-controller="Order" asp-action="OrderIndex">Track Orders</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2 style="font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.06em; margin: 0;">Account &amp; Legal</h2>
+					<ul class="footer-links">
+						@if (!User.Identity.IsAuthenticated)
+						{
+							<li><a asp-controller="Auth" asp-action="Login">Login</a></li>
+							<li><a asp-controller="Auth" asp-action="Register">Create Account</a></li>
+						}
+						<li><a asp-controller="Home" asp-action="Privacy">Privacy Policy</a></li>
+					</ul>
+				</div>
+			</div>
+			<div class="footer-bottom">
+				<span>&copy; @DateTime.Now.Year Mango.Web. All rights reserved.</span>
+				<span>Made Not by <i class="bi bi-apple" aria-hidden="true"></i></span>
+			</div>
 		</div>
 	</footer>
 
 	<script src="~/lib/jquery/dist/jquery.min.js"></script>
-	<script src="~/js/site.js" asp-append-version="true"></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js" integrity="sha512-lbwH47l/tPXJYG9AcFNoJaTMhGvYWhVM9YI43CT+uteTRRaiLCui8snIgyAN8XWgNjNhCqlAUdzZptso6OCoFQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 	<script src="//cdn.datatables.net/2.3.6/js/dataTables.min.js"></script>
+	<script src="~/js/site.js" asp-append-version="true"></script>
+	<partial name="_Notifications" />
 	@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -5,98 +5,96 @@
 	ViewData["Title"] = "Order Details";
 }
 
-<form method="post">
-	<div class="card overflow-hidden">
-		<div class="card-header theme-inverse py-4 px-5 d-flex flex-column md:flex-row justify-content-between align-items-md-center gap-3">
-			<h1 class="h3 mb-0 fg-warning">Order Summary</h1>
-			<a asp-action="OrderIndex" class="btn btn-sm btn-outline theme-warning">Back to Orders</a>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+	<h1 class="section-heading">ORDER DETAILS</h1>
+	<a asp-action="OrderIndex" class="btn btn-outline btn-sm">Back to Orders</a>
+</div>
+
+<form method="post" data-loading-form>
+	<div class="split-layout split-layout-even">
+		<div class="shop-card">
+			<div class="shop-card-header">
+				<h2 style="font-size: 1.125rem; margin: 0;">Customer &amp; Payment Info</h2>
+				<span class="shop-badge shop-badge-info">@Model.Status</span>
+			</div>
+			<div class="shop-card-body d-flex flex-column gap-3">
+				<div class="shop-field">
+					<label asp-for="@Model.Name" class="shop-label">Name</label>
+					<input asp-for="@Model.Name" readonly class="shop-input" />
+				</div>
+				<div class="shop-field">
+					<label asp-for="@Model.Phone" class="shop-label">Phone</label>
+					<input asp-for="@Model.Phone" readonly class="shop-input" />
+				</div>
+				<div class="shop-field">
+					<label asp-for="@Model.Email" class="shop-label">Email</label>
+					<input asp-for="@Model.Email" readonly class="shop-input" />
+				</div>
+				<div class="shop-field">
+					<label class="shop-label">Order Date</label>
+					<input value="@Model.OrderTime.ToShortDateString()" readonly class="shop-input" />
+				</div>
+
+				@if (User.IsInRole(SD.RoleAdmin))
+				{
+					<div class="shop-field">
+						<label asp-for="@Model.StripeSessionId" class="shop-label">Session ID</label>
+						<input asp-for="@Model.StripeSessionId" readonly class="shop-input" />
+					</div>
+					<div class="shop-field">
+						<label asp-for="@Model.PaymentIntentId" class="shop-label">Payment Intent ID</label>
+						<input asp-for="@Model.PaymentIntentId" readonly class="shop-input" />
+					</div>
+				}
+
+				<div class="shop-field">
+					<label asp-for="@Model.Status" class="shop-label">Order Status</label>
+					<input asp-for="@Model.Status" readonly class="shop-input" />
+				</div>
+			</div>
 		</div>
-		<div class="card-body p-5">
-			<div class="row g-6 align-items-start">
-				<div class="col-12 lg:col-6 d-flex flex-column gap-4">
-					<div class="form-field">
-						<label asp-for="@Model.Name" class="form-label">Name</label>
-						<input asp-for="@Model.Name" readonly class="form-control" />
-					</div>
-					<div class="form-field">
-						<label asp-for="@Model.Phone" class="form-label">Phone</label>
-						<input asp-for="@Model.Phone" readonly class="form-control" />
-					</div>
-					<div class="form-field">
-						<label asp-for="@Model.Email" class="form-label">Email</label>
-						<input asp-for="@Model.Email" readonly class="form-control" />
-					</div>
-					<div class="form-field">
-						<label class="form-label">Order Date</label>
-						<input value="@Model.OrderTime.ToShortDateString()" readonly class="form-control" />
-					</div>
 
-					@if (User.IsInRole(SD.RoleAdmin))
-					{
-						<div class="form-field">
-							<label asp-for="@Model.StripeSessionId" class="form-label">Session ID</label>
-							<input asp-for="@Model.StripeSessionId" readonly class="form-control" />
+		<div class="shop-card">
+			<div class="shop-card-header">
+				<h2 style="font-size: 1.125rem; margin: 0;">Order Summary</h2>
+			</div>
+			<div class="shop-card-body d-flex flex-column gap-3">
+				@foreach (var item in Model.OrderDetails)
+				{
+					<div class="summary-row" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem;">
+						<div>
+							<div style="font-weight: 600;">@item.ProductName</div>
+							<div class="text-secondary tabular-nums" style="font-size: 0.8125rem;">
+								Price: @item.ProductPrice.ToString("c", CultureInfo.GetCultureInfo("id-ID")) &middot; Qty: @item.Count
+							</div>
 						</div>
-						<div class="form-field">
-							<label asp-for="@Model.PaymentIntentId" class="form-label">Payment Intent ID</label>
-							<input asp-for="@Model.PaymentIntentId" readonly class="form-control" />
+						<div class="tabular-nums" style="font-weight: 600;">
+							@((item.Count * item.ProductPrice).ToString("c", CultureInfo.GetCultureInfo("id-ID")))
 						</div>
-					}
-
-					<div class="form-field">
-						<label asp-for="@Model.Status" class="form-label">Order Status</label>
-						<input asp-for="@Model.Status" readonly class="form-control" />
 					</div>
+				}
+
+				<div class="summary-row summary-total">
+					<span>TOTAL</span>
+					<span class="tabular-nums">@Model.OrderTotal.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
 				</div>
 
-				<div class="col-12 lg:col-5 lg:offset-1 d-flex flex-column gap-4">
-					<div class="d-flex justify-content-between align-items-center">
-						<h4 class="h5 fg-warning mb-0">Order Summary</h4>
-						<span class="badge badge-subtle theme-info badge-lg">Order Status - @Model.Status</span>
-					</div>
-
-					<ul class="list-group mb-0">
-						@foreach (var item in Model.OrderDetails)
+				@if (User.IsInRole(SD.RoleAdmin))
+				{
+					<div class="d-flex flex-column gap-2 mt-2">
+						@switch (Model.Status)
 						{
-							<li class="list-group-item d-flex justify-content-between align-items-center gap-3 p-4">
-								<div>
-									<h6 class="mb-1">@item.ProductName</h6>
-									<div class="text-xs fg-3 font-tabular-nums">Price : @item.ProductPrice</div>
-									<div class="text-xs fg-3 font-tabular-nums">Quantity : @item.Count</div>
-								</div>
-								<div class="text-end fw-semibold fg-success font-tabular-nums">
-									@((item.Count * item.ProductPrice).ToString("c", CultureInfo.GetCultureInfo("id-ID")))
-								</div>
-							</li>
+							case SD.Status_Approved:
+								<button asp-action="ReadyForPickup" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-success btn-block">Ready for Pickup</button>
+								<button asp-action="CancelOrder" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-danger btn-block">Cancel Order</button>
+								break;
+							case SD.Status_InProcess:
+								<button asp-action="CompleteOrder" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-success btn-block">Complete Order</button>
+								<button asp-action="CancelOrder" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-danger btn-block">Cancel Order</button>
+								break;
 						}
-
-						<li class="list-group-item theme-primary theme-contrast d-flex justify-content-between align-items-center p-4">
-							<span class="h5 mb-0">TOTAL</span>
-							<span class="h5 mb-0 font-tabular-nums">@Model.OrderTotal</span>
-						</li>
-					</ul>
-
-					@if (User.IsInRole(SD.RoleAdmin))
-					{
-						<div class="d-flex flex-column gap-2">
-							@switch (Model.Status)
-							{
-								case SD.Status_Approved:
-									{
-										<button asp-action="ReadyForPickup" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-solid theme-success w-100">Ready for Pickup</button>
-										<button asp-action="CancelOrder" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-solid theme-danger w-100">Cancel Order</button>
-										break;
-									}
-								case SD.Status_InProcess:
-									{
-										<button asp-action="CompleteOrder" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-solid theme-success w-100">Complete Order</button>
-										<button asp-action="CancelOrder" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-solid theme-danger w-100">Cancel Order</button>
-										break;
-									}
-							}
-						</div>
-					}
-				</div>
+					</div>
+				}
 			</div>
 		</div>
 	</div>

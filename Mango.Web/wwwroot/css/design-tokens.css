@@ -1,0 +1,62 @@
+/* ==========================================================================
+   SHOP.CO-inspired Design Tokens for Mango.Web
+   Supports automatic light/dark mode via prefers-color-scheme & color-scheme
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+
+:root {
+  color-scheme: light dark;
+
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Surfaces */
+  --bg-page: light-dark(#ffffff, #0b0b0e);
+  --bg-surface: light-dark(#f2f0f1, #15151a);
+  --bg-muted: light-dark(#f0f0f0, #1f1f26);
+  --bg-elevated: light-dark(#ffffff, #18181e);
+  --bg-inverse: light-dark(#000000, #f5f5f7);
+
+  /* Foregrounds */
+  --fg-primary: light-dark(#000000, #f5f5f7);
+  --fg-secondary: light-dark(rgba(0, 0, 0, 0.65), rgba(245, 245, 247, 0.74));
+  --fg-muted: light-dark(rgba(0, 0, 0, 0.48), rgba(245, 245, 247, 0.52));
+  --fg-inverse: light-dark(#ffffff, #0b0b0e);
+
+  /* Borders */
+  --border-subtle: light-dark(rgba(0, 0, 0, 0.10), rgba(255, 255, 255, 0.12));
+  --border-strong: light-dark(rgba(0, 0, 0, 0.24), rgba(255, 255, 255, 0.26));
+
+  /* Semantic Accents */
+  --accent-danger: light-dark(#dc2626, #f87171);
+  --accent-danger-bg: light-dark(rgba(255, 51, 51, 0.10), rgba(248, 113, 113, 0.18));
+  --accent-success: light-dark(#018a27, #34d399);
+  --accent-success-bg: light-dark(rgba(1, 171, 49, 0.10), rgba(52, 211, 153, 0.18));
+  --accent-warning: light-dark(#b45309, #fbbf24);
+  --accent-warning-bg: light-dark(rgba(245, 158, 11, 0.12), rgba(251, 191, 36, 0.18));
+  --accent-info: light-dark(#0369a1, #38bdf8);
+  --accent-info-bg: light-dark(rgba(3, 105, 161, 0.10), rgba(56, 189, 248, 0.16));
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 9999px;
+
+  /* Shadows & Focus */
+  --shadow-sm: light-dark(0 2px 8px rgba(0, 0, 0, 0.05), 0 2px 10px rgba(0, 0, 0, 0.35));
+  --shadow-md: light-dark(0 10px 28px rgba(0, 0, 0, 0.08), 0 10px 30px rgba(0, 0, 0, 0.45));
+  --shadow-float: light-dark(0 8px 20px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.55));
+  --focus-ring: 0 0 0 3px light-dark(rgba(0, 0, 0, 0.28), rgba(245, 245, 247, 0.36));
+
+  /* Layout & Touch */
+  --container-max: 1280px;
+  --touch-min: 44px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 0.18s;
+}
+

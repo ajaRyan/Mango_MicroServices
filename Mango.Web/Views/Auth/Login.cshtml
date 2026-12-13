@@ -3,47 +3,52 @@
 	ViewData["Title"] = "Login";
 }
 
-<form method="post">
-	<div class="card mx-auto p-6" style="max-width: 32rem;">
-		<div class="text-center mb-5">
-			<h1 class="h2 mb-1">Login</h1>
-			<p class="fg-3 text-sm mb-0">Sign in to your Mango account</p>
+<div class="mx-auto d-flex flex-column gap-4" style="max-width: 28rem;">
+	<form method="post" data-loading-form>
+		<div class="shop-card">
+			<div class="shop-card-body d-flex flex-column gap-4">
+				<div class="text-center">
+					<h1 class="section-heading" style="font-size: 1.75rem;">SIGN IN</h1>
+					<p class="text-secondary mt-2 mb-0" style="font-size: 0.9375rem;">Sign in to your Mango account</p>
+				</div>
+
+				<div asp-validation-summary="All" class="validation-summary-errors"></div>
+
+				<div class="shop-field">
+					<label asp-for="Username" class="shop-label">Username</label>
+					<input asp-for="Username" class="shop-input" placeholder="Username..." autocomplete="username" />
+					<span asp-validation-for="Username" class="field-validation-error"></span>
+				</div>
+
+				<div class="shop-field">
+					<label asp-for="Password" class="shop-label">Password</label>
+					<input asp-for="Password" type="password" class="shop-input" placeholder="Password..." autocomplete="current-password" />
+					<span asp-validation-for="Password" class="field-validation-error"></span>
+				</div>
+
+				<button type="submit" value="submit" class="btn btn-primary btn-block">Login</button>
+
+				<p class="text-center text-secondary mb-0" style="font-size: 0.875rem;">
+					Don&apos;t have an account?
+					<a asp-action="Register" style="font-weight: 600; text-decoration: underline;">Sign up</a>
+				</p>
+			</div>
 		</div>
+	</form>
 
-		<div asp-validation-summary="All" class="fg-danger text-sm mb-4"></div>
-
-		<div class="d-flex flex-column gap-4">
-			<div class="form-field">
-				<label asp-for="Username" class="form-label">Username</label>
-				<input asp-for="Username" class="form-control" placeholder="Username..." />
-				<span asp-validation-for="Username" class="fg-danger text-sm"></span>
-			</div>
-			<div class="form-field">
-				<label asp-for="Password" class="form-label">Password</label>
-				<input asp-for="Password" type="password" class="form-control" placeholder="Password..." />
-				<span asp-validation-for="Password" class="fg-danger text-sm"></span>
-			</div>
-			<div class="pt-2">
-				<button type="submit" value="submit" class="btn btn-solid theme-primary w-100">Login</button>
-			</div>
+	<div class="shop-card">
+		<div class="shop-card-body d-flex flex-column gap-3">
+			<div class="text-center text-secondary" style="font-size: 0.875rem;">Or continue with</div>
+			<form asp-action="ExternalLogin" asp-controller="Auth" method="post">
+				<input type="hidden" name="provider" value="Facebook" />
+				<button type="submit" class="btn btn-outline btn-block">
+					<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+						<path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.413c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.265h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073Z" />
+					</svg>
+					<span>Continue with Facebook</span>
+				</button>
+			</form>
 		</div>
-	</div>
-</form>
-
-<div class="card mx-auto p-6 mt-4" style="max-width: 32rem;">
-	<div class="text-center mb-4">
-		<p class="fg-3 text-sm mb-0">Or continue with</p>
-	</div>
-	<div class="d-flex flex-column gap-3">
-		<form asp-action="ExternalLogin" asp-controller="Auth" method="post">
-			<input type="hidden" name="provider" value="Facebook" />
-			<button type="submit" class="btn btn-outline w-100 d-flex align-items-center justify-content-center gap-2">
-				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-					<path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.413c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.265h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073Z" />
-				</svg>
-				<span>Continue with Facebook</span>
-			</button>
-		</form>
 	</div>
 </div>
 

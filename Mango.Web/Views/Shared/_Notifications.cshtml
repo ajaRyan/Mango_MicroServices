@@ -1,16 +1,19 @@
-﻿@if (TempData["Error"] != null)
+﻿@using System.Text.Encodings.Web
+@if (TempData["Error"] != null || TempData["error"] != null)
 {
-	<script src = "/lib/jquery/dist/jquery.min.js"></script>
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js" integrity="sha512-lbwH47l/tPXJYG9AcFNoJaTMhGvYWhVM9YI43CT+uteTRRaiLCui8snIgyAN8XWgNjNhCqlAUdzZptso6OCoFQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+	var errMsg = Convert.ToString(TempData["Error"] ?? TempData["error"]) ?? string.Empty;
 	<script type="text/javascript">
-		toastr.error('@TempData["Error"]')
-		</script>
+		if (typeof toastr !== 'undefined') {
+			toastr.error('@JavaScriptEncoder.Default.Encode(errMsg)');
+		}
+	</script>
 }
 @if (TempData["Success"] != null)
 {
-	<script src="/lib/jquery/dist/jquery.js"></script>
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js" integrity="sha512-lbwH47l/tPXJYG9AcFNoJaTMhGvYWhVM9YI43CT+uteTRRaiLCui8snIgyAN8XWgNjNhCqlAUdzZptso6OCoFQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+	var okMsg = Convert.ToString(TempData["Success"]) ?? string.Empty;
 	<script type="text/javascript">
-		toastr.success('@TempData["Success"]')
+		if (typeof toastr !== 'undefined') {
+			toastr.success('@JavaScriptEncoder.Default.Encode(okMsg)');
+		}
 	</script>
 }
