@@ -79,12 +79,18 @@ public sealed class MangoTestCluster : IAsyncLifetime
             new Dictionary<string, string?>(JwtSettings())
             {
                 ["ServiceUrls:ProductAPI"] = "http://localhost:7000",
+                ["ServiceUrls:CouponAPI"] = "http://localhost:7001",
+                ["ServiceUrls:ShoppingCartAPI"] = "http://localhost:7003",
                 ["Stripe:SecretKey"] = ""
             },
             services =>
             {
                 services.AddHttpClient("ProductAPI")
                     .ConfigurePrimaryHttpMessageHandler(() => ProductFactory.Server.CreateHandler());
+                services.AddHttpClient("CouponAPI")
+                    .ConfigurePrimaryHttpMessageHandler(() => CouponFactory.Server.CreateHandler());
+                services.AddHttpClient("ShoppingCartAPI")
+                    .ConfigurePrimaryHttpMessageHandler(() => CartFactory.Server.CreateHandler());
             });
 
         // Start downstream test servers before Gateway routes into them

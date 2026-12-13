@@ -43,12 +43,24 @@ builder.Services.AddDbContext<ApplicationDbContext>(Option =>
 });
 # endregion
 var productApiUrl = builder.Configuration["ServiceUrls:ProductAPI"] ?? "https://localhost:7000";
+var couponApiUrl = builder.Configuration["ServiceUrls:CouponAPI"] ?? "https://localhost:7001";
+var shoppingCartApiUrl = builder.Configuration["ServiceUrls:ShoppingCartAPI"] ?? "https://localhost:7003";
 builder.Services.AddHttpClient("ProductAPI", c =>
 {
     c.BaseAddress = new Uri(productApiUrl);
 }).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>();
+builder.Services.AddHttpClient("CouponAPI", c =>
+{
+    c.BaseAddress = new Uri(couponApiUrl);
+}).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>();
+builder.Services.AddHttpClient("ShoppingCartAPI", c =>
+{
+    c.BaseAddress = new Uri(shoppingCartApiUrl);
+}).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>();
 
 builder.Services.AddScoped<IProductService, ProductService>();
+builder.Services.AddScoped<ICouponService, CouponService>();
+builder.Services.AddScoped<ICartService, CartService>();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<BackEndApiAuthenticationHttpClientHandler>();

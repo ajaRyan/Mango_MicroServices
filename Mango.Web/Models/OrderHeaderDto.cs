@@ -17,6 +17,6 @@
         public string? Status { get; set; } = "N/A";
         public string? PaymentIntentId { get; set; } = "N/A";
         public string? StripeSessionId { get; set; } = "N/A";
-        public IEnumerable<OrderDetailsDto> OrderDetails { get; set; }
+        public IEnumerable<OrderDetailsDto> OrderDetails { get; set; } = new List<OrderDetailsDto>();
     }
 }

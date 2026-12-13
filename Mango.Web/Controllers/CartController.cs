@@ -15,10 +15,12 @@ namespace Mango.Web.Controllers
     {
         private readonly IShoppingCartService _cartService;
         private readonly IOrderService _orderService;
-        public CartController(IShoppingCartService cartService, IOrderService orderService)
+        private readonly IConfiguration _configuration;
+        public CartController(IShoppingCartService cartService, IOrderService orderService, IConfiguration configuration)
         {
             _cartService = cartService;
             _orderService = orderService;
+            _configuration = configuration;
         }
         [HttpGet]
         public async Task<IActionResult> CartIndex()
@@ -71,7 +73,18 @@ namespace Mango.Web.Controllers
             cart.CartHeader.Email = cartDto.CartHeader.Email;
             cart.CartHeader.Phone = cartDto.CartHeader.Phone;
 
-            ResponsesDto? response = await _orderService.CreateOrderAsync(cart);
+            // Send only contact fields; OrderApi fetches authoritative cart, product prices, and coupon server-side
+            ShoppingCartDto orderRequest = new()
+            {
+                CartHeader = new CartHeaderDto
+                {
+                    Name = cartDto.CartHeader.Name,
+                    Email = cartDto.CartHeader.Email,
+                    Phone = cartDto.CartHeader.Phone
+                }
+            };
+
+            ResponsesDto? response = await _orderService.CreateOrderAsync(orderRequest);
             if (response is { IsSuccess: true, Result: not null })
             {
                 OrderHeaderDto? orderHeaderDto = JsonConvert.DeserializeObject<OrderHeaderDto>(Convert.ToString(response.Result)!);
@@ -79,13 +92,19 @@ namespace Mango.Web.Controllers
                 {
                     TempData["Success"] = response.Message;
 
-                    var domain = Request.Scheme + "://" + Request.Host.Value + "/";
+                    var configuredBaseUrl = _configuration["AppSettings:PublicBaseUrl"];
+                    var domain = !string.IsNullOrWhiteSpace(configuredBaseUrl)
+                        ? configuredBaseUrl.TrimEnd('/') + "/"
+                        : $"{Request.Scheme}://{Request.Host.Value}/";
 
                     StripeRequestDto stripeRequestDto = new()
                     {
                         ApprovedUrl = domain + "cart/Confirmation?orderId=" + orderHeaderDto.OrderHeaderId,
                         CancelUrl = domain + "cart/CartCheckOut",
-                        OrderHeader = orderHeaderDto,
+                        OrderHeader = new OrderHeaderDto
+                        {
+                            OrderHeaderId = orderHeaderDto.OrderHeaderId
+                        }
                     };
 
                     var stripeResponse = await _orderService.CreateStripeSessionAsync(stripeRequestDto);

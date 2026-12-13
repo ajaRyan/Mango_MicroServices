@@ -2,7 +2,7 @@
 {
     public class ShoppingCartDto
     {
-        public CartHeaderDto CartHeader { get; set; }
-        public IEnumerable<CartDetailsDto>? CartDetails { get; set; }
+        public CartHeaderDto CartHeader { get; set; } = new();
+        public IEnumerable<CartDetailsDto> CartDetails { get; set; } = new List<CartDetailsDto>();
     }
 }

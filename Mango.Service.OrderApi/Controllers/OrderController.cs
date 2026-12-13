@@ -20,12 +20,20 @@ namespace Mango.Service.OrderApi.Controllers
     {
         private readonly ResponsesDto _response;
         private readonly IProductService _productService;
+        private readonly ICartService _cartService;
+        private readonly ICouponService _couponService;
         private readonly ApplicationDbContext _db;
-        public OrderController(IProductService productService, ApplicationDbContext db)
+        public OrderController(
+            IProductService productService,
+            ICartService cartService,
+            ICouponService couponService,
+            ApplicationDbContext db)
         {
             _db = db;
             _response = new();
             _productService = productService;
+            _cartService = cartService;
+            _couponService = couponService;
         }
 
         private string? GetCallerUserId() =>
@@ -129,13 +137,84 @@ namespace Mango.Service.OrderApi.Controllers
                     return StatusCode(StatusCodes.Status403Forbidden, _response);
                 }
 
-                var orderHeaderDto = cartDto.CartHeader.ToOrderHeaderDto();
-                orderHeaderDto.UserId = callerUserId;
-                var orderDetailsDto = cartDto.CartDetails.Select(d => d.ToOrderDetailsDto()).ToList();
+                // Fetch authoritative cart from ShoppingCartApi (ignore client-sent items, prices, discounts, totals)
+                ShoppingCartDto? authoritativeCart = await _cartService.GetCartAsync(callerUserId);
+                if (authoritativeCart?.CartDetails == null || !authoritativeCart.CartDetails.Any())
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Shopping cart is empty.";
+                    return Ok(_response);
+                }
 
-                orderHeaderDto.OrderTime = DateTime.Now;
-                orderHeaderDto.Status = SD.Status_Pending;
-                orderHeaderDto.OrderDetails = orderDetailsDto;
+                // Fetch authoritative product prices from ProductApi
+                var products = (await _productService.GetProducts()).ToDictionary(p => p.ProductId);
+                if (products.Count == 0)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unable to verify product prices. Please try again.";
+                    return Ok(_response);
+                }
+
+                var orderDetailsDto = new List<OrderDetailsDto>();
+                double subtotal = 0;
+
+                foreach (var item in authoritativeCart.CartDetails)
+                {
+                    if (item.Count <= 0)
+                    {
+                        _response.IsSuccess = false;
+                        _response.Message = "Cart contains an invalid item quantity.";
+                        return Ok(_response);
+                    }
+
+                    if (!products.TryGetValue(item.ProductId, out var product))
+                    {
+                        _response.IsSuccess = false;
+                        _response.Message = $"Product {item.ProductId} is no longer available.";
+                        return Ok(_response);
+                    }
+
+                    orderDetailsDto.Add(new OrderDetailsDto
+                    {
+                        ProductId = product.ProductId,
+                        ProductName = product.ProductName,
+                        ProductPrice = product.Price,
+                        Count = item.Count,
+                        Product = product
+                    });
+
+                    subtotal += item.Count * product.Price;
+                }
+
+                // Verify coupon discount server-side against CouponAPI
+                double discount = 0;
+                string? appliedCouponCode = null;
+                var cartCouponCode = authoritativeCart.CartHeader?.CouponCode;
+                if (!string.IsNullOrWhiteSpace(cartCouponCode))
+                {
+                    var coupon = await _couponService.GetCouponAsync(cartCouponCode);
+                    if (coupon != null && !string.IsNullOrWhiteSpace(coupon.CouponCode) && subtotal >= coupon.MinDiscount)
+                    {
+                        discount = coupon.DiscountAmount;
+                        appliedCouponCode = coupon.CouponCode;
+                    }
+                }
+
+                double orderTotal = Math.Max(0, subtotal - discount);
+
+                var orderHeaderDto = new OrderHeaderDto
+                {
+                    UserId = callerUserId,
+                    CouponCode = appliedCouponCode,
+                    Discount = discount,
+                    OrderTotal = orderTotal,
+                    Name = cartDto.CartHeader?.Name,
+                    Phone = cartDto.CartHeader?.Phone,
+                    Email = cartDto.CartHeader?.Email,
+                    OrderTime = DateTime.Now,
+                    Status = SD.Status_Pending,
+                    OrderDetails = orderDetailsDto
+                };
 
                 var orderHeader = orderHeaderDto.ToEntity();
                 await _db.OrderHeader.AddAsync(orderHeader);
@@ -169,7 +248,17 @@ namespace Mango.Service.OrderApi.Controllers
                     return Unauthorized(_response);
                 }
 
-                OrderHeader? orderHeader = await _db.OrderHeader.FirstOrDefaultAsync(u => u.OrderHeaderId == stripeRequestDto.OrderHeader.OrderHeaderId);
+                if (stripeRequestDto?.OrderHeader == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Invalid order reference.";
+                    return Ok(_response);
+                }
+
+                // Always load authoritative order and line items from database
+                OrderHeader? orderHeader = await _db.OrderHeader
+                    .Include(u => u.OrderDetails)
+                    .FirstOrDefaultAsync(u => u.OrderHeaderId == stripeRequestDto.OrderHeader.OrderHeaderId);
                 if (orderHeader == null)
                 {
                     _response.IsSuccess = false;
@@ -192,30 +281,36 @@ namespace Mango.Service.OrderApi.Controllers
                     return Ok(_response);
                 }
 
+                if (!Stripe.StripeConfiguration.ApiKey.StartsWith("sk_test_", StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Only Stripe sandbox test keys (sk_test_) are permitted.";
+                    return Ok(_response);
+                }
+
+                if (orderHeader.OrderDetails == null || !orderHeader.OrderDetails.Any())
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Order has no items.";
+                    return Ok(_response);
+                }
+
                 var options = new Stripe.Checkout.SessionCreateOptions
                 {
                     SuccessUrl = stripeRequestDto.ApprovedUrl,
                     CancelUrl = stripeRequestDto.CancelUrl,
                     LineItems = new List<Stripe.Checkout.SessionLineItemOptions>(),
                     Mode = "payment",
-
                 };
 
-                var DiscountsObj = new List<SessionDiscountOptions>
-                {
-                    new SessionDiscountOptions
-                    {
-                        Coupon = stripeRequestDto.OrderHeader.CouponCode
-                    }
-                };
-
-                foreach (var item in stripeRequestDto.OrderHeader.OrderDetails)
+                // Build Stripe LineItems exclusively from database OrderDetails
+                foreach (var item in orderHeader.OrderDetails)
                 {
                     var sessionLineItem = new SessionLineItemOptions
                     {
                         PriceData = new SessionLineItemPriceDataOptions
                         {
-                            UnitAmount = (long)(item.ProductPrice * 100),
+                            UnitAmount = (long)Math.Round(item.ProductPrice * 100),
                             Currency = "usd",
                             ProductData = new SessionLineItemPriceDataProductDataOptions
                             {
@@ -225,17 +320,24 @@ namespace Mango.Service.OrderApi.Controllers
                         Quantity = item.Count
                     };
                     options.LineItems.Add(sessionLineItem);
-
                 }
-                if (stripeRequestDto.OrderHeader.Discount > 0)
+
+                if (orderHeader.Discount > 0 && !string.IsNullOrWhiteSpace(orderHeader.CouponCode))
                 {
-                    options.Discounts = DiscountsObj;
+                    options.Discounts = new List<SessionDiscountOptions>
+                    {
+                        new SessionDiscountOptions
+                        {
+                            Coupon = orderHeader.CouponCode
+                        }
+                    };
                 }
 
                 var service = new SessionService();
                 Session session = service.Create(options);
 
                 stripeRequestDto.StripeSessionUrl = session.Url;
+                stripeRequestDto.StripeSessionId = session.Id;
                 orderHeader.StripeSessionId = session.Id;
                 await _db.SaveChangesAsync();
 
@@ -283,6 +385,13 @@ namespace Mango.Service.OrderApi.Controllers
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Stripe secret key is not configured.";
+                    return Ok(_response);
+                }
+
+                if (!Stripe.StripeConfiguration.ApiKey.StartsWith("sk_test_", StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Only Stripe sandbox test keys (sk_test_) are permitted.";
                     return Ok(_response);
                 }
 

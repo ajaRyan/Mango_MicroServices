@@ -481,6 +481,117 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         }
     }
 
+    [Fact]
+    public async Task Tahap2_ServerSidePricing_IgnoresClientManipulation_And_ValidatesCart()
+    {
+        using var authClient = _cluster.AuthFactory.CreateClient();
+        using var gatewayClient = _cluster.GatewayFactory.CreateClient();
+
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var adminUser = await RegisterAndLoginAsync(authClient, $"admin2-{suffix}@mango.local", "Admin T2", "Admin#1234", "ADMIN");
+        var customerA = await RegisterAndLoginAsync(authClient, $"custa2-{suffix}@mango.local", "Customer A2", "Cust#1234", "CUSTOMER");
+        var customerB = await RegisterAndLoginAsync(authClient, $"custb2-{suffix}@mango.local", "Customer B2", "Cust#1234", "CUSTOMER");
+
+        // Admin seeds product ($25) and coupon ($10 off, min $30)
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminUser.Token);
+        var couponCode = $"T2SAVE{suffix[..4].ToUpperInvariant()}";
+        Assert.Equal(HttpStatusCode.OK, (await gatewayClient.PostAsJsonAsync("/api/Coupon", new { couponCode, discountAmount = 10, minDiscount = 30 })).StatusCode);
+
+        using var productForm = new MultipartFormDataContent
+        {
+            { new StringContent("Biryani"), "ProductName" },
+            { new StringContent("25"), "Price" },
+            { new StringContent("Spiced rice"), "Description" },
+            { new StringContent("Entree"), "CategoryName" }
+        };
+        var productResp = await gatewayClient.PostAsync("/api/product", productForm);
+        Assert.Equal(HttpStatusCode.OK, productResp.StatusCode);
+        int productId = JsonDocument.Parse(await productResp.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("productId").GetInt32();
+
+        // Customer A adds 2x Biryani ($50) and applies coupon (-$10 -> $40)
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerA.Token);
+        Assert.Equal(HttpStatusCode.OK, (await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customerA.UserId },
+            cartDetails = new[] { new { productId, count = 2 } }
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await gatewayClient.PostAsJsonAsync("/api/Cart/ApplyCoupon", new
+        {
+            cartHeader = new { userId = customerA.UserId, couponCode }
+        })).StatusCode);
+
+        // 1. Customer A submits manipulated prices, discount, count, and total -> OrderApi MUST compute $40 server-side
+        var manipOrderResp = await gatewayClient.PostAsJsonAsync("/api/order/CreateOrder", new
+        {
+            cartHeader = new
+            {
+                name = "Customer A2",
+                email = $"custa2-{suffix}@mango.local",
+                phone = "081234",
+                cartTotal = 0.01,
+                discount = 99999.0,
+                couponCode = "FAKEFREE"
+            },
+            cartDetails = new[]
+            {
+                new
+                {
+                    productId,
+                    count = 999,
+                    product = new { productId, productName = "Hacked", price = 0.01, description = "x", categoryName = "x", imageUrl = "" }
+                }
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, manipOrderResp.StatusCode);
+        using (var doc = JsonDocument.Parse(await manipOrderResp.Content.ReadAsStringAsync()))
+        {
+            Assert.True(doc.RootElement.GetProperty("isSuccess").GetBoolean());
+            var order = doc.RootElement.GetProperty("result");
+            Assert.Equal(40.0, order.GetProperty("orderTotal").GetDouble());
+            Assert.Equal(10.0, order.GetProperty("discount").GetDouble());
+            Assert.Equal(couponCode, order.GetProperty("couponCode").GetString());
+            var detail = order.GetProperty("orderDetails")[0];
+            Assert.Equal(2, detail.GetProperty("count").GetInt32());
+            Assert.Equal(25.0, detail.GetProperty("productPrice").GetDouble());
+            Assert.Equal("Biryani", detail.GetProperty("productName").GetString());
+        }
+
+        // 2. Minimal client payload (only contact info, no cartDetails) works cleanly
+        var minimalOrderResp = await gatewayClient.PostAsJsonAsync("/api/order/CreateOrder", new
+        {
+            cartHeader = new { name = "Customer A2", email = $"custa2-{suffix}@mango.local", phone = "081234" }
+        });
+        Assert.Equal(HttpStatusCode.OK, minimalOrderResp.StatusCode);
+        using (var minDoc = JsonDocument.Parse(await minimalOrderResp.Content.ReadAsStringAsync()))
+        {
+            Assert.True(minDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+            Assert.Equal(40.0, minDoc.RootElement.GetProperty("result").GetProperty("orderTotal").GetDouble());
+        }
+
+        // 3. Customer B (empty server-side cart) sends fake cartDetails -> MUST be rejected
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerB.Token);
+        var fakeCartOrderResp = await gatewayClient.PostAsJsonAsync("/api/order/CreateOrder", new
+        {
+            cartHeader = new { name = "Customer B2", email = $"custb2-{suffix}@mango.local", phone = "089999", cartTotal = 1.0 },
+            cartDetails = new[]
+            {
+                new
+                {
+                    productId,
+                    count = 1,
+                    product = new { productId, productName = "Biryani", price = 1.0, description = "x", categoryName = "x", imageUrl = "" }
+                }
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, fakeCartOrderResp.StatusCode);
+        using (var fakeDoc = JsonDocument.Parse(await fakeCartOrderResp.Content.ReadAsStringAsync()))
+        {
+            Assert.False(fakeDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+            Assert.Contains("empty", fakeDoc.RootElement.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     private static async Task<(string UserId, string Token)> RegisterAndLoginAsync(
         HttpClient authClient, string email, string name, string password, string role)
     {

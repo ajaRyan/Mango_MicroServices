@@ -100,7 +100,8 @@ namespace Mango.Service.CouponAPI.Controllers
                 _Db.Coupons.Add(newCoupon);
                 _Db.SaveChanges();
 
-                if (!string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
+                if (!string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey) &&
+                    Stripe.StripeConfiguration.ApiKey.StartsWith("sk_test_", StringComparison.Ordinal))
                 {
                     var options = new Stripe.CouponCreateOptions
                     {
@@ -164,7 +165,8 @@ namespace Mango.Service.CouponAPI.Controllers
                 _Db.Coupons.Remove(coupon);
                 _Db.SaveChanges();
 
-                if (!string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
+                if (!string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey) &&
+                    Stripe.StripeConfiguration.ApiKey.StartsWith("sk_test_", StringComparison.Ordinal))
                 {
                     var service = new Stripe.CouponService();
                     service.Delete(coupon.CouponCode);
