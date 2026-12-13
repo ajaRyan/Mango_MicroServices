@@ -1,5 +1,5 @@
 ﻿@{
-
+	ViewData["Title"] = "Orders";
 	var status = Context.Request.Query["status"];
 	var approve = string.Empty;
 	var inProccess = string.Empty;
@@ -11,72 +11,69 @@
 	switch (status)
 	{
 		case "approved":
-			approve = "active text-white bg-secondary";
+			approve = "active";
 			break;
 		case "inProccess":
-			inProccess = "active text-white bg-secondary";
+			inProccess = "active";
 			break;
 		case "cancelled":
-			cancelled = "active text-white bg-secondary";
+			cancelled = "active";
 			break;
 		case "pending":
-			pending = "active text-white bg-secondary";
+			pending = "active";
 			break;
 		case "completed":
-			completed = "active text-white bg-secondary";
+			completed = "active";
 			break;
 		default:
-			all = "active text-white bg-secondary";
+			all = "active";
 			break;
 	}
 }
 
-
-<div class="card shadow border-0 mt-4">
-	<div class="card-header bg-secondary bg-gradient  m-lg-0 py-3">
-		<div class="row">
-			<h1 class="text-white">Order List</h1>
-		</div>
-		<ul class="list-group list-group-horizontal-sm pt-2">
-			<a style="text-decoration:none" asp-controller="Order" asp-action="OrderIndex" asp-route-status="approved">
-			<li class="list-group-item list-group-item-action @approve">Approved Orders</li>
-			</a>
-			<a style="text-decoration:none" asp-controller="Order" asp-action="OrderIndex" asp-route-status="inProccess">
-			<li class="list-group-item list-group-item-action @inProccess">InProccess</li>
-			</a>
-			<a style="text-decoration:none" asp-controller="Order" asp-action="OrderIndex" asp-route-status="cancelled">
-			<li class="list-group-item list-group-item-action @cancelled">Cancelled Orders</li>
-			</a>
-			<a style="text-decoration:none" asp-controller="Order" asp-action="OrderIndex" asp-route-status="pending">
-			<li class="list-group-item list-group-item-action @pending">Pending Orders</li>
-			</a>
-			<a style="text-decoration:none" asp-controller="Order" asp-action="OrderIndex" asp-route-status="completed">
-			<li class="list-group-item list-group-item-action @completed">Completed Orders</li>
-			</a>
-			<a style="text-decoration:none" asp-controller="Order" asp-action="OrderIndex" asp-route-status="all">
-			<li class="list-group-item list-group-item-action @all">All</li>
-			</a>
-
+<div class="card overflow-hidden">
+	<div class="card-header theme-inverse py-4 px-5 d-flex flex-column gap-3">
+		<h1 class="h3 mb-0">Order List</h1>
+		<ul class="nav nav-pills flex-wrap gap-2">
+			<li class="nav-item">
+				<a class="nav-link @approve" asp-controller="Order" asp-action="OrderIndex" asp-route-status="approved">Approved Orders</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link @inProccess" asp-controller="Order" asp-action="OrderIndex" asp-route-status="inProccess">InProccess</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link @cancelled" asp-controller="Order" asp-action="OrderIndex" asp-route-status="cancelled">Cancelled Orders</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link @pending" asp-controller="Order" asp-action="OrderIndex" asp-route-status="pending">Pending Orders</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link @completed" asp-controller="Order" asp-action="OrderIndex" asp-route-status="completed">Completed Orders</a>
+			</li>
+			<li class="nav-item">
+				<a class="nav-link @all" asp-controller="Order" asp-action="OrderIndex" asp-route-status="all">All</a>
+			</li>
 		</ul>
 	</div>
-	<div class="card-body">
-		<table id="tblData" class="table table-bordered table-striped pt-3" style="width: 100%;">
-			<thead>
-				<tr>
-					<th>ID</th>
-					<th>Email</th>
-					<th>Name</th>
-					<th>Phone</th>
-					<th>Status</th>
-					<th>Total</th>
-					<th>Actions</th>
-				</tr>
-			</thead>
-		</table>
+	<div class="card-body p-5">
+		<div class="table-responsive">
+			<table id="tblData" class="table table-bordered table-striped align-middle mb-0" style="width: 100%;">
+				<thead>
+					<tr>
+						<th>ID</th>
+						<th>Email</th>
+						<th>Name</th>
+						<th>Phone</th>
+						<th>Status</th>
+						<th>Total</th>
+						<th>Actions</th>
+					</tr>
+				</thead>
+			</table>
+		</div>
 	</div>
 </div>
 
 @section Scripts {
-
 	<script src="~/js/Order.js"></script>
 }

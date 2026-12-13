@@ -9,9 +9,11 @@ Branch: `feature/new-theme`
 - Halaman `Auth` (`Login.cshtml`, `Register.cshtml`).
 - Halaman `Product` (`ProductIndex.cshtml`, `ProductCreate.cshtml`, `ProductEdit.cshtml`, `ProductDelete.cshtml`).
 - Halaman `Coupon` (`CouponIndex.cshtml`, `CouponCreate.cshtml`, `CouponDelete.cshtml`).
+- Halaman `Cart` (`CartIndex.cshtml`, `CartCheckOut.cshtml`, `Confirmation.cshtml`).
+- Halaman `Order` (`OrderIndex.cshtml`, `OrderDetails.cshtml`, `wwwroot/js/Order.js`).
 
 ## Sedang Dikerjakan
-- Halaman `Cart` (`CartIndex.cshtml`, `CartCheckOut.cshtml`, `Confirmation.cshtml`) dan `Order` (`OrderIndex.cshtml`, `OrderDetails.cshtml`, `wwwroot/js/Order.js`).
+- Verifikasi akhir (`dotnet build`, dark/light, desktop/mobile) & `git push`.
 
 ## Berikutnya
-1. Verifikasi akhir (`dotnet build`, dark/light, desktop/mobile) & `git push`
+- Selesai setelah verifikasi dan push branch `feature/new-theme`.

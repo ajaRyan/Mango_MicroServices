@@ -38,14 +38,10 @@ function loadDataTable(status) {
             {
                 data: 'orderHeaderId',
                 render: function (data) {
-                    return '<div class="w-75 btn-group" role="group">' +
-                        '<a href="/Order/OrderDetails/?id=' + data + '" class="btn btn-primary mx-2"> <i class="bi bi-pencil-square"></i></a>' +
-                        '</div >'
-
+                    return '<a href="/Order/OrderDetails/?id=' + data + '" class="btn btn-sm btn-solid theme-primary" aria-label="Order Details"><i class="bi bi-pencil-square"></i></a>';
                 },
                 width: '10%'
             }
         ]
-
     });
 }
