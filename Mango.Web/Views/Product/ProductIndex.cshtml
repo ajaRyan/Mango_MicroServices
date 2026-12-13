@@ -1,63 +1,48 @@
 ﻿@using System.Globalization
 @model IEnumerable<ProductDto>
-<div class="card shadow border-0 mt-4">
-	<div class="card-header bg-secondary bg-gradient ml-0 py-3">
-		<div class="row">
-			<div class="col-12 text-center">
-				<h1 class="text-white">Products List</h1>
-			</div>
-		</div>
-	</div>
-	<div class="card-body p-4">
-		<div class="row pb-3">
-			<div class="col-6">
-			</div>
-			<div class="col-6 text-end">
-				<a asp-action="ProductCreate"  class="btn btn-outline-primary"><i class="bi bi-plus-square"></i> Create New Product</a>
+@{
+	ViewData["Title"] = "Products";
+}
 
-			</div>
-		</div>
-		<table class="table">
-			<thead>
-				<tr>
-					<th>
-						Name
-					</th>
-					<th>
-						Category Name
-					</th>
-					<th>
-						Price
-					</th>
-					<th></th>
-				</tr>
-			</thead>
-			<tbody>
-				@foreach (var item in Model)
-				{
+<div class="card overflow-hidden">
+	<div class="card-header theme-inverse py-4 px-5 d-flex flex-column md:flex-row justify-content-between align-items-md-center gap-3">
+		<h1 class="h3 mb-0">Products List</h1>
+		<a asp-action="ProductCreate" class="btn btn-sm btn-solid theme-primary">
+			<i class="bi bi-plus-square"></i> Create New Product
+		</a>
+	</div>
+	<div class="card-body p-5">
+		<div class="table-responsive">
+			<table class="table table-hover align-middle mb-0">
+				<thead>
 					<tr>
-						<td>
-							@item.ProductName
-						</td>
-						<td>
-							@item.CategoryName
-						</td>
-						<td>
-							@item.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
-						</td>
-						<td>
-							<a class="btn btn-success" asp-action="ProductEdit" asp-route-ProductId="@item.ProductId">
-								<i class="bi bi-pencil-square"></i>
-							</a>
-							<a class="btn btn-danger" asp-action="ProductDelete" asp-route-ProductId="@item.ProductId">
-								<i class="bi bi-trash"></i>
-							</a>
-						</td>
+						<th>Name</th>
+						<th>Category Name</th>
+						<th>Price</th>
+						<th class="text-end">Actions</th>
 					</tr>
-				}
-			</tbody>
-		</table>
-
+				</thead>
+				<tbody>
+					@foreach (var item in Model)
+					{
+						<tr>
+							<td class="fw-semibold">@item.ProductName</td>
+							<td><span class="badge badge-subtle theme-warning">@item.CategoryName</span></td>
+							<td class="font-tabular-nums">@item.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</td>
+							<td class="text-end">
+								<div class="d-inline-flex gap-2">
+									<a class="btn btn-sm btn-solid theme-success" asp-action="ProductEdit" asp-route-ProductId="@item.ProductId" aria-label="Edit @item.ProductName">
+										<i class="bi bi-pencil-square"></i>
+									</a>
+									<a class="btn btn-sm btn-solid theme-danger" asp-action="ProductDelete" asp-route-ProductId="@item.ProductId" aria-label="Delete @item.ProductName">
+										<i class="bi bi-trash"></i>
+									</a>
+								</div>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
 	</div>
-
 </div>

@@ -1,67 +1,63 @@
 ﻿@model ProductDto
+@{
+	ViewData["Title"] = "Edit Product";
+}
+
 <form asp-action="ProductEdit" method="post" enctype="multipart/form-data">
-    <br />
-    <div class="container border p-3">
-        <h1 class="text-white text-center">Edit Product</h1>
-        <hr />
-        <div class="row">
-            <div class="col-10">
-				<div class="row">
-					<input asp-for="@Model.ProductId" hidden />
-					<div class="col-2">
-						<label class="control-label pt-2" style="font-size:20px;">Name</label>
-					</div>
-					<div class="col-10 pb-3">
+	<div class="card overflow-hidden">
+		<div class="card-header theme-inverse py-4 px-5">
+			<h1 class="h3 mb-0 text-center">Edit Product</h1>
+		</div>
+		<div class="card-body p-5">
+			<input asp-for="@Model.ProductId" hidden />
+			<div class="row g-6 align-items-start">
+				<div class="col-12 lg:col-8 d-flex flex-column gap-4">
+					<div class="form-field">
+						<label asp-for="ProductName" class="form-label">Name</label>
 						<input asp-for="ProductName" class="form-control" />
-						<span asp-validation-for="ProductName" class="text-danger"></span>
+						<span asp-validation-for="ProductName" class="fg-danger text-sm"></span>
 					</div>
-					<div class="col-2">
-						<label class="control-label pt-2" style="font-size:20px;">Category Name</label>
-					</div>
-					<div class="col-10 pb-3">
+					<div class="form-field">
+						<label asp-for="CategoryName" class="form-label">Category Name</label>
 						<input asp-for="CategoryName" class="form-control" />
-						<span asp-validation-for="CategoryName" class="text-danger"></span>
+						<span asp-validation-for="CategoryName" class="fg-danger text-sm"></span>
 					</div>
-					<div class="col-2">
-						<label class="control-label pt-2" style="font-size:20px;">Description</label>
-					</div>
-					<div class="col-10 pb-3">
+					<div class="form-field">
+						<label asp-for="Description" class="form-label">Description</label>
 						<input asp-for="Description" class="form-control" />
-						<span asp-validation-for="Description" class="text-danger"></span>
+						<span asp-validation-for="Description" class="fg-danger text-sm"></span>
 					</div>
-					<div class="col-2">
-						<label class="control-label pt-2" style="font-size:20px;">ImageUrl</label>
-					</div>
-					<div class="col-10 pb-3">
+					<div class="form-field">
+						<label asp-for="Image" class="form-label">Image</label>
 						<input asp-for="Image" class="form-control" />
 						<input asp-for="ImageLocalPath" hidden class="form-control" />
 						<input asp-for="ImageUrl" hidden class="form-control" />
-						<span asp-validation-for="Image" class="text-danger"></span>
+						<span asp-validation-for="Image" class="fg-danger text-sm"></span>
 					</div>
-					<div class="col-2">
-						<label class="control-label pt-2" style="font-size:20px;">Price</label>
-					</div>
-					<div class="col-10 pb-3">
+					<div class="form-field">
+						<label asp-for="Price" class="form-label">Price</label>
 						<input asp-for="Price" class="form-control" />
-						<span asp-validation-for="Price" class="text-danger"></span>
-					</div>
-					<div class="col-5 offset-2">
-
-						<a class="btn-primary btn form-control ">Back to List</a>
-					</div>
-					<div class="col-5">
-						<input type="submit" value="Edit" class="btn btn-danger form-control" />
+						<span asp-validation-for="Price" class="fg-danger text-sm"></span>
 					</div>
 				</div>
-            </div>
-            <div class="col-2">
-				<img src="@Model.ImageUrl" class="card-img-top">
+				<div class="col-12 lg:col-4 text-center">
+					<img src="@Model.ImageUrl" alt="@Model.ProductName" class="card-img img-fluid product-card-img" />
+				</div>
 			</div>
-        </div>
-
-    </div>
+		</div>
+		<div class="card-footer p-4">
+			<div class="row g-3">
+				<div class="col-12 md:col-6">
+					<a asp-action="ProductIndex" class="btn btn-outline theme-secondary w-100">Back to List</a>
+				</div>
+				<div class="col-12 md:col-6">
+					<input type="submit" value="Edit" class="btn btn-solid theme-danger w-100" />
+				</div>
+			</div>
+		</div>
+	</div>
 </form>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial"></partial>
+	<partial name="_ValidationScriptsPartial"></partial>
 }
