@@ -123,3 +123,15 @@ Run the automated cross-service integration suite (spins up Gateway and all serv
 ```bash
 dotnet test Mango.slnx -m:1
 ```
+
+## Product Seeding (DummyJSON)
+
+`Mango.Service.ProductApi` includes an idempotent, one-time CLI seeder that fetches product titles, categories, and images from DummyJSON (`https://dummyjson.com/products?limit=0&select=title,category,thumbnail,images`), maps categories to `CategoryName`, downloads images locally to `Mango.Service.ProductApi/wwwroot/ProductImages/`, and inserts products into `Mango_Product` without creating duplicates on repeated runs.
+
+```bash
+dotnet run --project Mango.Service.ProductApi -- --seed-products
+```
+
+- **Image Base URL:** Defaults to `https://localhost:7000` (override via `SeedSettings:ProductApiBaseUrl` if running `ProductApi` on a different URL).
+- **Idempotency:** Products with an existing `ProductName` are skipped; already-downloaded image files are reused.
+- **Gitignore:** Downloaded `dummy-*` images in `Mango.Service.ProductApi/wwwroot/ProductImages/` are ignored by `.gitignore`.
