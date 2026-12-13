@@ -64,32 +64,43 @@
 				<h2 style="font-size: 1.125rem; margin: 0;">Order Summary</h2>
 			</div>
 			<div class="shop-card-body d-flex flex-column gap-3">
-				@foreach (var cartObj in Model.CartDetails)
+				@foreach (var cartObj in Model.CartDetails ?? Enumerable.Empty<CartDetailsDto>())
 				{
-					<div class="summary-row" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem;">
-						<div>
-							<div style="font-weight: 600;">@cartObj.Product.ProductName</div>
-							<div class="text-secondary" style="font-size: 0.8125rem;">Qty: @cartObj.Count</div>
+					var product = cartObj.Product;
+					var imageUrl = !string.IsNullOrWhiteSpace(product?.ImageUrl) ? product.ImageUrl : "https://placehold.co/603x403";
+					var productName = product?.ProductName ?? "Unavailable Product";
+					var unitPrice = product?.Price ?? 0;
+					var lineSubtotal = unitPrice * cartObj.Count;
+
+					<div class="summary-row" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem; align-items: center; gap: 0.75rem;">
+						<div class="d-flex align-items-center gap-3" style="min-width: 0;">
+							<img src="@imageUrl" alt="@productName" style="width: 48px; height: 48px; object-fit: cover; border-radius: var(--radius-sm); flex-shrink: 0;" />
+							<div style="min-width: 0;">
+								<div style="font-weight: 600;">@productName</div>
+								<div class="text-secondary tabular-nums" style="font-size: 0.8125rem;">
+									Qty: @cartObj.Count &middot; @unitPrice.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
+								</div>
+							</div>
 						</div>
-						<div class="tabular-nums" style="font-weight: 600;">
-							@cartObj.Product.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
+						<div class="tabular-nums" style="font-weight: 600; white-space: nowrap;">
+							@lineSubtotal.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
 						</div>
 					</div>
 				}
 
-				@if (Model.CartHeader.Discount > 0)
+				@if ((Model.CartHeader?.Discount ?? 0) > 0)
 				{
 					<div class="summary-row">
 						<span class="text-secondary">Order Discount</span>
 						<span class="tabular-nums" style="color: var(--accent-success); font-weight: 600;">
-							-@Model.CartHeader.Discount.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
+							-@((Model.CartHeader?.Discount ?? 0).ToString("c", CultureInfo.GetCultureInfo("id-ID")))
 						</span>
 					</div>
 				}
 
 				<div class="summary-row summary-total">
 					<span>Order Total</span>
-					<span class="tabular-nums">@Model.CartHeader.CartTotal.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
+					<span class="tabular-nums">@((Model.CartHeader?.CartTotal ?? 0).ToString("c", CultureInfo.GetCultureInfo("id-ID")))</span>
 				</div>
 
 				<button type="submit" class="btn btn-primary btn-block mt-2">
