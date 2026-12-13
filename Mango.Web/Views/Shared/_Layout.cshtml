@@ -5,107 +5,114 @@
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<title>@ViewData["Title"] - Mango.Web</title>
+	<script>
+		(() => {
+			const mq = window.matchMedia('(prefers-color-scheme: dark)');
+			const applyTheme = (isDark) => {
+				document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
+			};
+			applyTheme(mq.matches);
+			mq.addEventListener('change', (e) => applyTheme(e.matches));
+		})();
+	</script>
 	<script type="importmap"></script>
-	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.css" />
+	<link rel="stylesheet" href="~/css/morph-theme.css" asp-append-version="true" />
 	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 	<link rel="stylesheet" href="~/Mango.Web.styles.css" asp-append-version="true" />
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 	<link rel="stylesheet" href="//cdn.datatables.net/2.3.6/css/dataTables.dataTables.min.css" />
-
-
-
-	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/css/toastr.css" />
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.css" />
 </head>
 <body>
-	<header>
-		<nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark mb-3">
-			<div class="container-fluid">
-				<a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Mango.Web</a>
-				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-						aria-expanded="false" aria-label="Toggle navigation">
+	<header class="sticky-top">
+		<nav class="navbar md:navbar-expand navbar-translucent border-bottom">
+			<div class="container">
+				<a class="navbar-brand d-flex align-items-center gap-2 fw-bold" asp-area="" asp-controller="Home" asp-action="Index">
+					<i class="bi bi-bag-heart-fill fg-primary"></i>
+					<span>Mango.Web</span>
+				</a>
+				<button class="navbar-toggler btn-icon" type="button" data-nav-drawer-toggle="mainNavDrawer" aria-controls="mainNavDrawer" aria-expanded="false" aria-label="Toggle navigation">
 					<span class="navbar-toggler-icon"></span>
 				</button>
-				<div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-					<ul class="navbar-nav flex-grow-1">
-
-						<li class="nav-item">
-							<a class="nav-link text-white" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link text-white" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-						</li>
-						@if (User.IsInRole(SD.RoleAdmin))
-						{
-							<li class="nav-item dropdown">
-								<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-									Dropdown
+				<div id="mainNavDrawer" class="md:drawer drawer-end">
+					<div class="drawer-header border-bottom">
+						<h5 class="drawer-title fw-bold">Menu</h5>
+						<button type="button" class="btn-close" data-nav-drawer-close="mainNavDrawer" aria-label="Close"></button>
+					</div>
+					<div class="drawer-body justify-content-between gap-4">
+						<ul class="navbar-nav align-items-md-center">
+							<li class="nav-item">
+								<a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+							</li>
+							<li class="nav-item">
+								<a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+							</li>
+							@if (User.IsInRole(SD.RoleAdmin))
+							{
+								<li class="nav-item position-relative">
+									<button class="nav-link d-flex align-items-center gap-1" type="button" data-menu-toggle aria-expanded="false">
+										<span>Content Management</span>
+										<i class="bi bi-chevron-down fs-xs"></i>
+									</button>
+									<ul class="menu menu-translucent">
+										<li><a class="menu-item" asp-controller="Coupon" asp-action="CouponIndex">Coupon</a></li>
+										<li><a class="menu-item" asp-controller="Product" asp-action="ProductIndex">Product</a></li>
+									</ul>
+								</li>
+							}
+							<li class="nav-item">
+								<a class="nav-link" asp-area="" asp-controller="Cart" asp-action="CartIndex" aria-label="Shopping Cart">
+									<i class="bi bi-cart"></i>
+									<span class="md:d-none">Cart</span>
 								</a>
-
-								<ul class="dropdown-menu">
-									<li><a class="nav-link text-white" asp-controller="Coupon" asp-action="CouponIndex">Coupon</a></li>
-									<li><a class="nav-link text-white" asp-controller="Product" asp-action="ProductIndex">Product</a></li>
-									<li><hr class="dropdown-divider"></li>
-									<li><a class="dropdown-item" href="#">Something else here</a></li>
-								</ul>
-
-
-							</li>
-						}
-						<li class="nav-item">
-							<a class="nav-link text-white" asp-area="" asp-controller="Cart" asp-action="CartIndex">
-								&nbsp;<i class="bi bi-cart"></i>&nbsp;
-							</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link text-white" asp-area="" asp-controller="Order" asp-action="OrderIndex">
-								Manage Order
-							</a>
-						</li>
-
-					</ul>
-					<ul class="navbar-nav">
-						@if (!User.Identity.IsAuthenticated)
-						{
-							<li class="nav-item">
-								<a class="nav-link text-white" asp-controller="Auth" asp-action="Login">Login</a>
 							</li>
 							<li class="nav-item">
-								<a class="nav-link text-white" asp-controller="Auth" asp-action="Register">Register</a>
+								<a class="nav-link" asp-area="" asp-controller="Order" asp-action="OrderIndex">Manage Order</a>
 							</li>
-						}
-						else
-						{
-							<li class="nav-item">
-								<a class="nav-link text-white" href="#">Hello @User.Identity.Name</a>
-							</li>
-							<li class="nav-item">
-								<a class="nav-link text-white" asp-controller="Auth" asp-action="Logout">Logout</a>
-							</li>
-						}
-					</ul>
+						</ul>
+						<ul class="navbar-nav align-items-md-center gap-2">
+							@if (!User.Identity.IsAuthenticated)
+							{
+								<li class="nav-item">
+									<a class="btn btn-sm btn-outline theme-primary" asp-controller="Auth" asp-action="Login">Login</a>
+								</li>
+								<li class="nav-item">
+									<a class="btn btn-sm btn-solid theme-primary" asp-controller="Auth" asp-action="Register">Register</a>
+								</li>
+							}
+							else
+							{
+								<li class="nav-item">
+									<span class="nav-link fg-2">Hello, @User.Identity.Name</span>
+								</li>
+								<li class="nav-item">
+									<a class="btn btn-sm btn-outline theme-danger" asp-controller="Auth" asp-action="Logout">Logout</a>
+								</li>
+							}
+						</ul>
+					</div>
 				</div>
 			</div>
 		</nav>
 	</header>
-	<div class="container">
-		<main role="main" class="pb-3">
+
+	<main role="main" class="app-main py-6">
+		<div class="container">
 			@RenderBody()
 			<partial name="_Notifications" />
-		</main>
+		</div>
+	</main>
 
-	</div>
-
-	<footer class=" footer text-muted">
-		<div class="text-center">
+	<footer class="app-footer py-5 mt-auto">
+		<div class="container text-center text-sm">
 			Made Not by <i class="bi bi-apple"></i>
 		</div>
 	</footer>
-	<script src="~/lib/jquery/dist/jquery.min.js"></script>
-	<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-	<script src="~/js/site.js" asp-append-version="true"></script>
-	@* Manual Added Script *@
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js" integrity="sha512-lbwH47l/tPXJYG9AcFNoJaTMhGvYWhVM9YI43CT+uteTRRaiLCui8snIgyAN8XWgNjNhCqlAUdzZptso6OCoFQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>    @await RenderSectionAsync("Scripts", required: false)
-	<script src="//cdn.datatables.net/2.3.6/js/dataTables.min.js"></script>
 
+	<script src="~/lib/jquery/dist/jquery.min.js"></script>
+	<script src="~/js/site.js" asp-append-version="true"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js" integrity="sha512-lbwH47l/tPXJYG9AcFNoJaTMhGvYWhVM9YI43CT+uteTRRaiLCui8snIgyAN8XWgNjNhCqlAUdzZptso6OCoFQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+	<script src="//cdn.datatables.net/2.3.6/js/dataTables.min.js"></script>
+	@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

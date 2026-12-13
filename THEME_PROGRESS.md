@@ -3,16 +3,16 @@
 Branch: `feature/new-theme`
 
 ## Selesai
-- Fondasi CSS Morph v6 (`Mango.Web/wwwroot/css/morph-theme.css`) dan stylesheet ekstensi (`Mango.Web/wwwroot/css/site.css`) termasuk animasi float tombol (`prefers-reduced-motion` & `disabled` safe), validasi, DataTables, dan Toastr.
+- Fondasi CSS Morph v6 (`Mango.Web/wwwroot/css/morph-theme.css`, `Mango.Web/wwwroot/css/site.css`).
+- `_Layout.cshtml`, `_Layout.cshtml.css`, `Error.cshtml`, dan `wwwroot/js/site.js` (deteksi `prefers-color-scheme` tanpa kedipan, navbar & mobile drawer, dropdown `.menu`).
 
 ## Sedang Dikerjakan
-- `_Layout.cshtml`, `_Layout.cshtml.css`, dan Shared views (`_Notifications.cshtml`, `Error.cshtml`).
+- Halaman `Home` (`Index.cshtml`, `ProductDetail.cshtml`, `Privacy.cshtml`).
 
 ## Berikutnya
-1. `Home` (`Index.cshtml`, `ProductDetail.cshtml`, `Privacy.cshtml`)
-2. `Auth` (`Login.cshtml`, `Register.cshtml`)
-3. `Product` (`ProductIndex.cshtml`, `ProductCreate.cshtml`, `ProductEdit.cshtml`, `ProductDelete.cshtml`)
-4. `Coupon` (`CouponIndex.cshtml`, `CouponCreate.cshtml`, `CouponDelete.cshtml`)
-5. `Cart` (`CartIndex.cshtml`, `CartCheckOut.cshtml`, `Confirmation.cshtml`)
-6. `Order` (`OrderIndex.cshtml`, `OrderDetails.cshtml`, `wwwroot/js/Order.js`)
-7. Verifikasi akhir (`dotnet build`, dark/light, desktop/mobile) & `git push`
+1. `Auth` (`Login.cshtml`, `Register.cshtml`)
+2. `Product` (`ProductIndex.cshtml`, `ProductCreate.cshtml`, `ProductEdit.cshtml`, `ProductDelete.cshtml`)
+3. `Coupon` (`CouponIndex.cshtml`, `CouponCreate.cshtml`, `CouponDelete.cshtml`)
+4. `Cart` (`CartIndex.cshtml`, `CartCheckOut.cshtml`, `Confirmation.cshtml`)
+5. `Order` (`OrderIndex.cshtml`, `OrderDetails.cshtml`, `wwwroot/js/Order.js`)
+6. Verifikasi akhir (`dotnet build`, dark/light, desktop/mobile) & `git push`
