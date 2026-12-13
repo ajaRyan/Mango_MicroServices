@@ -592,6 +592,64 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         }
     }
 
+    [Fact]
+    public async Task Tahap3_DeletedProductInCart_FailsGetCartAndCheckout_InsteadOfSilentFilter()
+    {
+        using var authClient = _cluster.AuthFactory.CreateClient();
+        using var gatewayClient = _cluster.GatewayFactory.CreateClient();
+
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var adminUser = await RegisterAndLoginAsync(authClient, $"admin3-{suffix}@mango.local", "Admin T3", "Admin#1234", "ADMIN");
+        var customer = await RegisterAndLoginAsync(authClient, $"cust3-{suffix}@mango.local", "Customer T3", "Cust#1234", "CUSTOMER");
+
+        // Admin creates a product
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminUser.Token);
+        using var productForm = new MultipartFormDataContent
+        {
+            { new StringContent("LimitedDish"), "ProductName" },
+            { new StringContent("30"), "Price" },
+            { new StringContent("Temporary item"), "Description" },
+            { new StringContent("Entree"), "CategoryName" }
+        };
+        var prodResp = await gatewayClient.PostAsync("/api/product", productForm);
+        Assert.Equal(HttpStatusCode.OK, prodResp.StatusCode);
+        int productId = JsonDocument.Parse(await prodResp.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("productId").GetInt32();
+
+        // Customer adds product to cart
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customer.Token);
+        Assert.Equal(HttpStatusCode.OK, (await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customer.UserId },
+            cartDetails = new[] { new { productId, count = 2 } }
+        })).StatusCode);
+
+        // Admin deletes the product
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminUser.Token);
+        Assert.Equal(HttpStatusCode.OK, (await gatewayClient.DeleteAsync($"/api/product/{productId}")).StatusCode);
+
+        // Customer fetches cart -> MUST fail with isSuccess=false (not silently filter item or return total=0)
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customer.Token);
+        var getCartResp = await gatewayClient.GetAsync($"/api/cart/{customer.UserId}");
+        Assert.Equal(HttpStatusCode.OK, getCartResp.StatusCode);
+        using (var cartDoc = JsonDocument.Parse(await getCartResp.Content.ReadAsStringAsync()))
+        {
+            Assert.False(cartDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+            Assert.Contains("no longer available", cartDoc.RootElement.GetProperty("message").GetString(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Customer attempts CreateOrder -> MUST also fail
+        var orderResp = await gatewayClient.PostAsJsonAsync("/api/order/CreateOrder", new
+        {
+            cartHeader = new { name = "Customer T3", email = $"cust3-{suffix}@mango.local", phone = "0812" }
+        });
+        Assert.Equal(HttpStatusCode.OK, orderResp.StatusCode);
+        using (var orderDoc = JsonDocument.Parse(await orderResp.Content.ReadAsStringAsync()))
+        {
+            Assert.False(orderDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+        }
+    }
+
     private static async Task<(string UserId, string Token)> RegisterAndLoginAsync(
         HttpClient authClient, string email, string name, string password, string role)
     {

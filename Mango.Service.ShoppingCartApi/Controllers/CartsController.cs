@@ -78,14 +78,28 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                         .ToListAsync()
                 };
 
-                IEnumerable<ProductDto> productList = await _productService.GetProducts();
+                IEnumerable<ProductDto>? productList = await _productService.GetProducts();
+                if (productList == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unable to load product details. Please try again later.";
+                    _response.Result = null;
+                    return Ok(_response);
+                }
+
+                var productsById = productList.ToDictionary(p => p.ProductId);
                 foreach (var item in cartDto.CartDetails)
                 {
-                    item.Product = productList.FirstOrDefault(u => u.ProductId == item.ProductId);
-                    if (item.Product != null)
+                    if (!productsById.TryGetValue(item.ProductId, out var product))
                     {
-                        cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
+                        _response.IsSuccess = false;
+                        _response.Message = $"Product {item.ProductId} is no longer available. Please remove it from your cart.";
+                        _response.Result = null;
+                        return Ok(_response);
                     }
+
+                    item.Product = product;
+                    cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
                 }
 
                 if (!string.IsNullOrEmpty(cartDto.CartHeader.CouponCode))

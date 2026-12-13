@@ -2,10 +2,13 @@
 using Mango.Web.Models;
 using Mango.Web.Services.IServices;
 using Mango.Web.Utility;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace Mango.Web.Controllers
@@ -16,20 +19,32 @@ namespace Mango.Web.Controllers
         private readonly IShoppingCartService _cartService;
         private readonly IOrderService _orderService;
         private readonly IConfiguration _configuration;
-        public CartController(IShoppingCartService cartService, IOrderService orderService, IConfiguration configuration)
+        private readonly ITokenProvider _tokenProvider;
+        public CartController(
+            IShoppingCartService cartService,
+            IOrderService orderService,
+            IConfiguration configuration,
+            ITokenProvider tokenProvider)
         {
             _cartService = cartService;
             _orderService = orderService;
             _configuration = configuration;
+            _tokenProvider = tokenProvider;
         }
         [HttpGet]
         public async Task<IActionResult> CartIndex()
         {
-            if (!User.Identity.IsAuthenticated)
+            var cartResult = await LoadCartForCurrentUserAsync();
+            if (cartResult.IsUnauthorized)
             {
-                return RedirectToAction("Login", "Auth");
+                return await RedirectToLoginForExpiredSessionAsync();
             }
-            return View(await GetCartByUserID());
+            if (!cartResult.IsSuccess)
+            {
+                ViewBag.CartLoadError = cartResult.ErrorMessage ?? "Unable to load your shopping cart.";
+                TempData["Error"] = ViewBag.CartLoadError;
+            }
+            return View(cartResult.Cart);
         }
 
         public async Task<IActionResult> Confirmation(int orderId)
@@ -51,22 +66,41 @@ namespace Mango.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> CartCheckOut()
         {
-            ShoppingCartDto cart = await GetCartByUserID();
-            if (cart.CartDetails == null || !cart.CartDetails.Any())
+            var cartResult = await LoadCartForCurrentUserAsync();
+            if (cartResult.IsUnauthorized)
             {
-                TempData["Error"] ??= "Your shopping cart is empty.";
+                return await RedirectToLoginForExpiredSessionAsync();
+            }
+            if (!cartResult.IsSuccess)
+            {
+                TempData["Error"] = cartResult.ErrorMessage ?? "Unable to load your shopping cart for checkout.";
                 return RedirectToAction(nameof(CartIndex));
             }
-            return View(cart);
+            if (!cartResult.Cart.CartDetails.Any())
+            {
+                TempData["Error"] = "Your shopping cart is empty.";
+                return RedirectToAction(nameof(CartIndex));
+            }
+            return View(cartResult.Cart);
         }
         [HttpPost]
         [ActionName("CartCheckOut")]
         public async Task<IActionResult> CartCheckOut(ShoppingCartDto cartDto)
         {
-            ShoppingCartDto cart = await GetCartByUserID();
-            if (cart.CartDetails == null || !cart.CartDetails.Any())
+            var cartResult = await LoadCartForCurrentUserAsync();
+            if (cartResult.IsUnauthorized)
             {
-                TempData["Error"] ??= "Your shopping cart is empty.";
+                return await RedirectToLoginForExpiredSessionAsync();
+            }
+            if (!cartResult.IsSuccess)
+            {
+                TempData["Error"] = cartResult.ErrorMessage ?? "Unable to load your shopping cart for checkout.";
+                return RedirectToAction(nameof(CartIndex));
+            }
+            ShoppingCartDto cart = cartResult.Cart;
+            if (!cart.CartDetails.Any())
+            {
+                TempData["Error"] = "Your shopping cart is empty.";
                 return RedirectToAction(nameof(CartIndex));
             }
             cart.CartHeader.Name = cartDto.CartHeader.Name;
@@ -85,6 +119,10 @@ namespace Mango.Web.Controllers
             };
 
             ResponsesDto? response = await _orderService.CreateOrderAsync(orderRequest);
+            if (response?.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return await RedirectToLoginForExpiredSessionAsync();
+            }
             if (response is { IsSuccess: true, Result: not null })
             {
                 OrderHeaderDto? orderHeaderDto = JsonConvert.DeserializeObject<OrderHeaderDto>(Convert.ToString(response.Result)!);
@@ -108,6 +146,10 @@ namespace Mango.Web.Controllers
                     };
 
                     var stripeResponse = await _orderService.CreateStripeSessionAsync(stripeRequestDto);
+                    if (stripeResponse?.StatusCode == HttpStatusCode.Unauthorized)
+                    {
+                        return await RedirectToLoginForExpiredSessionAsync();
+                    }
                     if (stripeResponse is { IsSuccess: true, Result: not null })
                     {
                         StripeRequestDto? stripeResult = JsonConvert.DeserializeObject<StripeRequestDto>(Convert.ToString(stripeResponse.Result)!);
@@ -177,15 +219,27 @@ namespace Mango.Web.Controllers
             return RedirectToAction(nameof(CartIndex));
         }
 
-        private async Task<ShoppingCartDto> GetCartByUserID()
+        private sealed record CartLoadResult(ShoppingCartDto Cart, bool IsSuccess, bool IsUnauthorized, string? ErrorMessage);
+
+        private async Task<CartLoadResult> LoadCartForCurrentUserAsync()
         {
-            var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+            var id = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrWhiteSpace(id))
             {
-                return new ShoppingCartDto();
+                return new CartLoadResult(new ShoppingCartDto(), false, true, "Session expired.");
             }
 
             ResponsesDto? response = await _cartService.GetCartByUserIdAsync(id);
+            if (response == null)
+            {
+                return new CartLoadResult(new ShoppingCartDto(), false, false, "Unable to contact shopping cart service.");
+            }
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return new CartLoadResult(new ShoppingCartDto(), false, true, "Your session has expired. Please log in again.");
+            }
 
             if (response is { IsSuccess: true, Result: not null })
             {
@@ -194,14 +248,24 @@ namespace Mango.Web.Controllers
                 {
                     cart.CartHeader ??= new CartHeaderDto { UserId = id };
                     cart.CartDetails ??= new List<CartDetailsDto>();
-                    return cart;
+                    return new CartLoadResult(cart, true, false, null);
                 }
+                return new CartLoadResult(new ShoppingCartDto(), false, false, "Invalid cart response from server.");
             }
-            else if (response != null && !string.IsNullOrWhiteSpace(response.Message))
-            {
-                TempData["Error"] = response.Message;
-            }
-            return new ShoppingCartDto();
+
+            return new CartLoadResult(
+                new ShoppingCartDto(),
+                false,
+                false,
+                string.IsNullOrWhiteSpace(response.Message) ? "Unable to load your shopping cart." : response.Message);
+        }
+
+        private async Task<IActionResult> RedirectToLoginForExpiredSessionAsync()
+        {
+            await HttpContext.SignOutAsync();
+            _tokenProvider.ClearToken();
+            TempData["Error"] = "Your session has expired. Please log in again.";
+            return RedirectToAction("Login", "Auth");
         }
 
 

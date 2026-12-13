@@ -14,21 +14,28 @@ namespace Mango.Service.ShoppingCartApi.Services
             _httpClient = httpClientFactory;
         }
 
-        public async Task<IEnumerable<ProductDto>> GetProducts()
+        public async Task<IEnumerable<ProductDto>?> GetProducts()
         {
-            var client = _httpClient.CreateClient("ProductAPI");
-            var responseMessage = await client.GetAsync("/api/productApi");
-            var content = await responseMessage.Content.ReadAsStringAsync();
-            if (!responseMessage.IsSuccessStatusCode || string.IsNullOrWhiteSpace(content))
+            try
             {
-                return new List<ProductDto>();
+                var client = _httpClient.CreateClient("ProductAPI");
+                var responseMessage = await client.GetAsync("/api/productApi");
+                var content = await responseMessage.Content.ReadAsStringAsync();
+                if (!responseMessage.IsSuccessStatusCode || string.IsNullOrWhiteSpace(content))
+                {
+                    return null;
+                }
+                var response = JsonConvert.DeserializeObject<ResponsesDto>(content);
+                if (response is { IsSuccess: true, Result: not null })
+                {
+                    return JsonConvert.DeserializeObject<IEnumerable<ProductDto>>(Convert.ToString(response.Result)!) ?? new List<ProductDto>();
+                }
+                return null;
             }
-            var response = JsonConvert.DeserializeObject<ResponsesDto>(content);
-            if (response is { IsSuccess: true, Result: not null })
+            catch
             {
-                return JsonConvert.DeserializeObject<IEnumerable<ProductDto>>(Convert.ToString(response.Result)!) ?? new List<ProductDto>();
+                return null;
             }
-            return new List<ProductDto>();
         }
     }
 }

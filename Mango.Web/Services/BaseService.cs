@@ -126,20 +126,19 @@ namespace Mango.Web.Services
                 //Cek StatusCode dari ApiResponse untuk menentukan tindakan selanjutnya
                 switch (ApiResponse.StatusCode)
                 {
-                    // Jika Response tidak sukses, buat ResponsesDto dengan IsSuccess false dan pesan sesuai status, dan simpan di Class ResponsesDto
                     case HttpStatusCode.NotFound:
-                        return new ResponsesDto() { IsSuccess = false, Message = "not found" };
+                        return new ResponsesDto() { IsSuccess = false, Message = "not found", StatusCode = HttpStatusCode.NotFound };
                     case HttpStatusCode.Forbidden:
-                        return new ResponsesDto() { IsSuccess = false, Message = "Access Denied" };
+                        return new ResponsesDto() { IsSuccess = false, Message = "Access Denied", StatusCode = HttpStatusCode.Forbidden };
                     case HttpStatusCode.Unauthorized:
-                        return new ResponsesDto() { IsSuccess = false, Message = "Unauthorized" };
+                        return new ResponsesDto() { IsSuccess = false, Message = "Unauthorized", StatusCode = HttpStatusCode.Unauthorized };
                     case HttpStatusCode.InternalServerError:
-                        return new ResponsesDto() { IsSuccess = false, Message = "Internal Server Error" };
-                    // Jika Response sukses, baca content response dan deserialisasi ke ResponsesDto
+                        return new ResponsesDto() { IsSuccess = false, Message = "Internal Server Error", StatusCode = HttpStatusCode.InternalServerError };
                     default:
                         var apiContent = await ApiResponse.Content.ReadAsStringAsync();
                         var ApiResponseDto = JsonConvert.DeserializeObject<ResponsesDto>(apiContent)
                             ?? new ResponsesDto { IsSuccess = false, Message = "Empty or invalid API response." };
+                        ApiResponseDto.StatusCode = ApiResponse.StatusCode;
                         return ApiResponseDto;
                 }
 
