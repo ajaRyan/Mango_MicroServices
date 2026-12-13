@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Downloaded product seeder images
+Mango.Service.ProductApi/wwwroot/ProductImages/dummy-*
