@@ -222,6 +222,32 @@ namespace Mango.Web.Controllers
             return RedirectToAction(nameof(CartIndex));
         }
 
+        [HttpPost]
+        public async Task<IActionResult> UpdateQuantity(int cartDetailsId, int count)
+        {
+            if (cartDetailsId <= 0 || count <= 0)
+            {
+                TempData["Error"] = "Quantity must be at least 1.";
+                return RedirectToAction(nameof(CartIndex));
+            }
+
+            ResponsesDto? response = await _cartService.UpdateQuantityAsync(cartDetailsId, count);
+            if (response?.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return await RedirectToLoginForExpiredSessionAsync();
+            }
+
+            if (response is { IsSuccess: true })
+            {
+                TempData["Success"] = string.IsNullOrWhiteSpace(response.Message) ? "Quantity updated." : response.Message;
+            }
+            else
+            {
+                TempData["Error"] = response?.Message ?? "Failed to update quantity.";
+            }
+            return RedirectToAction(nameof(CartIndex));
+        }
+
         public async Task<IActionResult> Remove(int CartId)
         {
             var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value; ;

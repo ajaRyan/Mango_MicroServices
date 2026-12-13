@@ -247,6 +247,22 @@
         }
       ]
     },
+    {
+      //Update cart item quantity
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "UpstreamHttpMethod": [ "POST" ],
+      "UpstreamPathTemplate": "/api/Cart/UpdateQuantity",
+      "DownstreamPathTemplate": "/api/CartApi/UpdateQuantity",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7003
+        }
+      ]
+    },
 
 
     //Order Route

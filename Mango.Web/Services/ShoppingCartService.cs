@@ -62,5 +62,19 @@ namespace Mango.Web.Services
                 Data = shoppingCartDto
             });
         }
+
+        public async Task<ResponsesDto?> UpdateQuantityAsync(int cartDetailsId, int count)
+        {
+            return await _baseService.SendAsync(new RequestDto()
+            {
+                ApiType = ApiType.POST,
+                Url = SD.ShoppingCartApiBase + "/api/Cart/UpdateQuantity",
+                Data = new CartDetailsDto
+                {
+                    CartDetailsId = cartDetailsId,
+                    Count = count
+                }
+            });
+        }
     }
 }

@@ -156,6 +156,13 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 cartDto.CartHeader.UserId = callerUserId;
 
                 var firstDetail = cartDto.CartDetails.First();
+                if (firstDetail.Count <= 0)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Quantity must be greater than zero.";
+                    return Ok(_response);
+                }
+
                 var checkHeader = await _db.CartHeaders.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == callerUserId);
                 if (checkHeader == null)
                 {
@@ -370,6 +377,60 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             {
                 _response.Message = ex.Message.ToString();
                 _response.IsSuccess = false;
+            }
+            return Ok(_response);
+        }
+
+        [HttpPost("UpdateQuantity")]
+        public async Task<ActionResult<ResponsesDto>> UpdateQuantity([FromBody] CartDetailsDto detailDto)
+        {
+            try
+            {
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                if (detailDto == null || detailDto.CartDetailsId <= 0 || detailDto.Count <= 0)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Quantity must be greater than zero.";
+                    return Ok(_response);
+                }
+
+                CartDetails? cartDetail = await _db.CartDetails
+                    .Include(u => u.cartHeader)
+                    .FirstOrDefaultAsync(u => u.CartDetailsId == detailDto.CartDetailsId);
+
+                if (cartDetail == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Cart item not found.";
+                    return Ok(_response);
+                }
+
+                if (cartDetail.cartHeader == null ||
+                    !string.Equals(cartDetail.cartHeader.UserId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to modify this cart.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
+                cartDetail.Count = detailDto.Count;
+                await _db.SaveChangesAsync();
+
+                _response.IsSuccess = true;
+                _response.Result = cartDetail.ToDto();
+                _response.Message = "Quantity updated.";
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
             }
             return Ok(_response);
         }

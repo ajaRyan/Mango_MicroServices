@@ -801,6 +801,79 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         }
     }
 
+    [Fact]
+    public async Task Tahap6_CartQuantityValidation_And_UpdateQuantityEndpoint_Checks()
+    {
+        using var authClient = _cluster.AuthFactory.CreateClient();
+        using var gatewayClient = _cluster.GatewayFactory.CreateClient();
+
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var adminUser = await RegisterAndLoginAsync(authClient, $"admin6-{suffix}@mango.local", "Admin T6", "Admin#1234", "ADMIN");
+        var customerA = await RegisterAndLoginAsync(authClient, $"custa6-{suffix}@mango.local", "Customer A6", "Cust#1234", "CUSTOMER");
+        var customerB = await RegisterAndLoginAsync(authClient, $"custb6-{suffix}@mango.local", "Customer B6", "Cust#1234", "CUSTOMER");
+
+        // Admin creates product ($10)
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminUser.Token);
+        using var productForm = new MultipartFormDataContent
+        {
+            { new StringContent("Lassi"), "ProductName" },
+            { new StringContent("10"), "Price" },
+            { new StringContent("Yogurt drink"), "Description" },
+            { new StringContent("Beverage"), "CategoryName" }
+        };
+        var prodResp = await gatewayClient.PostAsync("/api/product", productForm);
+        Assert.Equal(HttpStatusCode.OK, prodResp.StatusCode);
+        int productId = JsonDocument.Parse(await prodResp.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("productId").GetInt32();
+
+        // 1. CartUpsert rejects Count <= 0
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerA.Token);
+        var zeroResp = await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customerA.UserId },
+            cartDetails = new[] { new { productId, count = 0 } }
+        });
+        Assert.False(JsonDocument.Parse(await zeroResp.Content.ReadAsStringAsync()).RootElement.GetProperty("isSuccess").GetBoolean());
+
+        var negResp = await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customerA.UserId },
+            cartDetails = new[] { new { productId, count = -5 } }
+        });
+        Assert.False(JsonDocument.Parse(await negResp.Content.ReadAsStringAsync()).RootElement.GetProperty("isSuccess").GetBoolean());
+
+        // 2. Add Count = 3
+        var addResp = await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customerA.UserId },
+            cartDetails = new[] { new { productId, count = 3 } }
+        });
+        int cartDetailsId = JsonDocument.Parse(await addResp.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("cartDetails")[0].GetProperty("cartDetailsId").GetInt32();
+
+        // 3. UpdateQuantity rejects Count <= 0
+        var badUpdate = await gatewayClient.PostAsJsonAsync("/api/Cart/UpdateQuantity", new { cartDetailsId, count = 0 });
+        Assert.False(JsonDocument.Parse(await badUpdate.Content.ReadAsStringAsync()).RootElement.GetProperty("isSuccess").GetBoolean());
+
+        // 4. UpdateQuantity decreases quantity from 3 to 1 and updates cart total to $10
+        var decUpdate = await gatewayClient.PostAsJsonAsync("/api/Cart/UpdateQuantity", new { cartDetailsId, count = 1 });
+        Assert.Equal(HttpStatusCode.OK, decUpdate.StatusCode);
+        Assert.True(JsonDocument.Parse(await decUpdate.Content.ReadAsStringAsync()).RootElement.GetProperty("isSuccess").GetBoolean());
+
+        var cartResp = await gatewayClient.GetAsync($"/api/cart/{customerA.UserId}");
+        using (var cartDoc = JsonDocument.Parse(await cartResp.Content.ReadAsStringAsync()))
+        {
+            var res = cartDoc.RootElement.GetProperty("result");
+            Assert.Equal(1, res.GetProperty("cartDetails")[0].GetProperty("count").GetInt32());
+            Assert.Equal(10.0, res.GetProperty("cartHeader").GetProperty("cartTotal").GetDouble());
+        }
+
+        // 5. Customer B attempting UpdateQuantity on Customer A's item -> 403 Forbidden
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerB.Token);
+        var idorUpdate = await gatewayClient.PostAsJsonAsync("/api/Cart/UpdateQuantity", new { cartDetailsId, count = 99 });
+        Assert.Equal(HttpStatusCode.Forbidden, idorUpdate.StatusCode);
+    }
+
     private static async Task<(string UserId, string Token)> RegisterAndLoginAsync(
         HttpClient authClient, string email, string name, string password, string role)
     {

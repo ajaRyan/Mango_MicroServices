@@ -10,6 +10,7 @@ namespace Mango.Web.Services.IServices
         Task<ResponsesDto?> RemoveFromCartAsync(int cartDetailsDto);
         Task<ResponsesDto?> ApplyCouponAsync(ShoppingCartDto shoppingCartDto);
         Task<ResponsesDto?> RemoveCouponAsync(ShoppingCartDto shoppingCartDto);
+        Task<ResponsesDto?> UpdateQuantityAsync(int cartDetailsId, int count);
 
 
 

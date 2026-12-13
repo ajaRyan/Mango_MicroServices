@@ -66,7 +66,26 @@ else if (Model.CartHeader != null && Model.CartDetails?.Count() > 0)
 									<span class="product-price tabular-nums">
 										@((cartObj.Product?.Price ?? 0).ToString("c", CultureInfo.GetCultureInfo("id-ID")))
 									</span>
-									<span class="shop-badge tabular-nums">Qty: @cartObj.Count</span>
+									<div class="d-inline-flex align-items-center gap-2">
+										<button type="submit"
+												asp-action="UpdateQuantity"
+												asp-route-cartDetailsId="@cartObj.CartDetailsId"
+												asp-route-count="@(cartObj.Count - 1)"
+												class="btn btn-icon btn-outline"
+												disabled="@(cartObj.Count <= 1)"
+												aria-label="Decrease quantity of @(cartObj.Product?.ProductName ?? "item")">
+											<i class="bi bi-dash-lg" aria-hidden="true"></i>
+										</button>
+										<span class="shop-badge tabular-nums">Qty: @cartObj.Count</span>
+										<button type="submit"
+												asp-action="UpdateQuantity"
+												asp-route-cartDetailsId="@cartObj.CartDetailsId"
+												asp-route-count="@(cartObj.Count + 1)"
+												class="btn btn-icon btn-outline"
+												aria-label="Increase quantity of @(cartObj.Product?.ProductName ?? "item")">
+											<i class="bi bi-plus-lg" aria-hidden="true"></i>
+										</button>
+									</div>
 								</div>
 							</div>
 						</div>
