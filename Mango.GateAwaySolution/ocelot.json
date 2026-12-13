@@ -231,6 +231,22 @@
         }
       ]
     },
+    {
+      //Clear cart
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "UpstreamHttpMethod": [ "POST" ],
+      "UpstreamPathTemplate": "/api/Cart/ClearCart",
+      "DownstreamPathTemplate": "/api/CartApi/ClearCart",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7003
+        }
+      ]
+    },
 
 
     //Order Route

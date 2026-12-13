@@ -160,12 +160,12 @@ namespace Mango.Web.Controllers
                     }
 
                     TempData["Error"] = stripeResponse?.Message ?? "Unable to create payment session.";
-                    return View(cart);
+                    return RedirectToAction(nameof(CartCheckOut));
                 }
             }
 
             TempData["Error"] = response?.Message ?? "Failed to create order.";
-            return View(cart);
+            return RedirectToAction(nameof(CartCheckOut));
 
         }
 

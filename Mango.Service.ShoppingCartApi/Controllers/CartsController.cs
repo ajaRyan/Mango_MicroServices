@@ -373,6 +373,45 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             }
             return Ok(_response);
         }
+
+        [HttpPost("ClearCart")]
+        public async Task<ActionResult<ResponsesDto>> ClearCart()
+        {
+            try
+            {
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                var cartHeader = await _db.CartHeaders.FirstOrDefaultAsync(u => u.UserId == callerUserId);
+                if (cartHeader != null)
+                {
+                    var details = await _db.CartDetails
+                        .Where(d => d.CartHeaderId == cartHeader.CartHeaderId)
+                        .ToListAsync();
+                    if (details.Count > 0)
+                    {
+                        _db.CartDetails.RemoveRange(details);
+                    }
+                    _db.CartHeaders.Remove(cartHeader);
+                    await _db.SaveChangesAsync();
+                }
+
+                _response.IsSuccess = true;
+                _response.Result = true;
+                _response.Message = "Cart cleared.";
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return Ok(_response);
+        }
     }
 }
 

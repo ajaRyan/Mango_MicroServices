@@ -137,15 +137,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Submit loading state for forms with data-loading-form
+    // Submit loading state & double-click guard for forms with data-loading-form
     document.querySelectorAll('form[data-loading-form]').forEach((form) => {
-        form.addEventListener('submit', () => {
+        form.addEventListener('submit', (e) => {
+            if (form.dataset.submitting === 'true') {
+                e.preventDefault();
+                return;
+            }
             if (typeof $ !== 'undefined' && $.fn && $.fn.valid && !$(form).valid()) {
                 return;
             }
+            form.dataset.submitting = 'true';
             const submitBtn = form.querySelector('button[type="submit"]:not([formaction]), input[type="submit"]');
             if (submitBtn && !submitBtn.disabled) {
                 submitBtn.setAttribute('aria-busy', 'true');
+                submitBtn.disabled = true;
             }
         });
     });

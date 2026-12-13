@@ -29,6 +29,20 @@ namespace Mango.Service.OrderApi.Services
             }
             return null;
         }
+
+        public async Task<bool> ClearCartAsync()
+        {
+            try
+            {
+                var client = _httpClientFactory.CreateClient("ShoppingCartAPI");
+                var responseMessage = await client.PostAsync("/api/CartApi/ClearCart", null);
+                return responseMessage.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 }
 

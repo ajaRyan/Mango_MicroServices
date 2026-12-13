@@ -202,6 +202,25 @@ namespace Mango.Service.OrderApi.Controllers
 
                 double orderTotal = Math.Max(0, subtotal - discount);
 
+                // Reuse existing PENDING order if the cart snapshot is identical (server-side double-click / retry protection)
+                var existingPending = await _db.OrderHeader
+                    .Include(o => o.OrderDetails)
+                    .Where(o => o.UserId == callerUserId && o.Status == SD.Status_Pending)
+                    .OrderByDescending(o => o.OrderHeaderId)
+                    .FirstOrDefaultAsync();
+
+                if (existingPending != null && IsSameOrderSnapshot(existingPending, appliedCouponCode, discount, orderTotal, orderDetailsDto))
+                {
+                    existingPending.Name = cartDto.CartHeader?.Name;
+                    existingPending.Phone = cartDto.CartHeader?.Phone;
+                    existingPending.Email = cartDto.CartHeader?.Email;
+                    await _db.SaveChangesAsync();
+
+                    _response.Result = existingPending.ToDto();
+                    _response.Message = "Order Created";
+                    return Ok(_response);
+                }
+
                 var orderHeaderDto = new OrderHeaderDto
                 {
                     UserId = callerUserId,
@@ -414,6 +433,9 @@ namespace Mango.Service.OrderApi.Controllers
                     orderHeader.PaymentIntentId = paymentIntent.Id;
                     await _db.SaveChangesAsync();
 
+                    // Clear shopping cart only after payment is APPROVED
+                    await _cartService.ClearCartAsync();
+
                     _response.Result = orderHeader.ToDto();
                 }
                 else
@@ -480,6 +502,32 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.Message = ex.Message;
             }
             return Ok(_response);
+        }
+        private static bool IsSameOrderSnapshot(
+            OrderHeader existing,
+            string? couponCode,
+            double discount,
+            double orderTotal,
+            List<OrderDetailsDto> incomingDetails)
+        {
+            if (!string.Equals(existing.CouponCode ?? string.Empty, couponCode ?? string.Empty, StringComparison.OrdinalIgnoreCase) ||
+                Math.Abs(existing.Discount - discount) > 0.001 ||
+                Math.Abs(existing.OrderTotal - orderTotal) > 0.001)
+            {
+                return false;
+            }
+
+            var existingItems = (existing.OrderDetails ?? Enumerable.Empty<OrderDetails>())
+                .OrderBy(d => d.ProductId)
+                .Select(d => (d.ProductId, d.Count, Price: Math.Round(d.ProductPrice, 2)))
+                .ToList();
+
+            var incomingItems = incomingDetails
+                .OrderBy(d => d.ProductId)
+                .Select(d => (d.ProductId, d.Count, Price: Math.Round(d.ProductPrice, 2)))
+                .ToList();
+
+            return existingItems.SequenceEqual(incomingItems);
         }
     }
 }

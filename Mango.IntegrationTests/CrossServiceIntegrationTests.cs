@@ -650,6 +650,96 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         }
     }
 
+    [Fact]
+    public async Task Tahap4_DoubleClickReusesPendingOrder_And_CartPreservedUntilApproved()
+    {
+        using var authClient = _cluster.AuthFactory.CreateClient();
+        using var gatewayClient = _cluster.GatewayFactory.CreateClient();
+
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var adminUser = await RegisterAndLoginAsync(authClient, $"admin4-{suffix}@mango.local", "Admin T4", "Admin#1234", "ADMIN");
+        var customerA = await RegisterAndLoginAsync(authClient, $"custa4-{suffix}@mango.local", "Customer A4", "Cust#1234", "CUSTOMER");
+        var customerB = await RegisterAndLoginAsync(authClient, $"custb4-{suffix}@mango.local", "Customer B4", "Cust#1234", "CUSTOMER");
+
+        // Admin creates a product ($18)
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminUser.Token);
+        using var productForm = new MultipartFormDataContent
+        {
+            { new StringContent("Paneer"), "ProductName" },
+            { new StringContent("18"), "Price" },
+            { new StringContent("Grilled cheese"), "Description" },
+            { new StringContent("Entree"), "CategoryName" }
+        };
+        var prodResp = await gatewayClient.PostAsync("/api/product", productForm);
+        Assert.Equal(HttpStatusCode.OK, prodResp.StatusCode);
+        int productId = JsonDocument.Parse(await prodResp.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("productId").GetInt32();
+
+        // Both Customer A and Customer B add item to cart
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerB.Token);
+        Assert.Equal(HttpStatusCode.OK, (await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customerB.UserId },
+            cartDetails = new[] { new { productId, count = 1 } }
+        })).StatusCode);
+
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerA.Token);
+        Assert.Equal(HttpStatusCode.OK, (await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customerA.UserId },
+            cartDetails = new[] { new { productId, count = 2 } }
+        })).StatusCode);
+
+        // 1. Double-click CreateOrder twice -> MUST reuse the same PENDING OrderHeaderId (no duplicate order)
+        var orderResp1 = await gatewayClient.PostAsJsonAsync("/api/order/CreateOrder", new
+        {
+            cartHeader = new { name = "Customer A4", email = $"custa4-{suffix}@mango.local", phone = "08111" }
+        });
+        var orderResp2 = await gatewayClient.PostAsJsonAsync("/api/order/CreateOrder", new
+        {
+            cartHeader = new { name = "Customer A4", email = $"custa4-{suffix}@mango.local", phone = "08111" }
+        });
+        Assert.Equal(HttpStatusCode.OK, orderResp1.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, orderResp2.StatusCode);
+
+        int orderId1 = JsonDocument.Parse(await orderResp1.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("orderHeaderId").GetInt32();
+        int orderId2 = JsonDocument.Parse(await orderResp2.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("orderHeaderId").GetInt32();
+        Assert.Equal(orderId1, orderId2);
+
+        // Verify only 1 order exists for Customer A
+        var listResp = await gatewayClient.GetAsync($"/api/order/GetOrders/{customerA.UserId}");
+        using (var listDoc = JsonDocument.Parse(await listResp.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(1, listDoc.RootElement.GetProperty("result").GetArrayLength());
+        }
+
+        // 2. Cart MUST still be preserved while order is PENDING (payment not yet APPROVED)
+        var cartAfterOrder = await gatewayClient.GetAsync($"/api/cart/{customerA.UserId}");
+        using (var cartDoc = JsonDocument.Parse(await cartAfterOrder.Content.ReadAsStringAsync()))
+        {
+            Assert.True(cartDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+            Assert.Equal(1, cartDoc.RootElement.GetProperty("result").GetProperty("cartDetails").GetArrayLength());
+        }
+
+        // 3. ClearCart clears Customer A's cart only, leaving Customer B's cart intact
+        var clearResp = await gatewayClient.PostAsync("/api/Cart/ClearCart", null);
+        Assert.Equal(HttpStatusCode.OK, clearResp.StatusCode);
+        var cartAAfterClear = await gatewayClient.GetAsync($"/api/cart/{customerA.UserId}");
+        using (var docA = JsonDocument.Parse(await cartAAfterClear.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(0, docA.RootElement.GetProperty("result").GetProperty("cartDetails").GetArrayLength());
+        }
+
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerB.Token);
+        var cartBCheck = await gatewayClient.GetAsync($"/api/cart/{customerB.UserId}");
+        using (var docB = JsonDocument.Parse(await cartBCheck.Content.ReadAsStringAsync()))
+        {
+            Assert.Equal(1, docB.RootElement.GetProperty("result").GetProperty("cartDetails").GetArrayLength());
+        }
+    }
+
     private static async Task<(string UserId, string Token)> RegisterAndLoginAsync(
         HttpClient authClient, string email, string name, string password, string role)
     {
