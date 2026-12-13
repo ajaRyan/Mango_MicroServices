@@ -1,49 +1,44 @@
 ﻿@model CouponDto
-<form asp-action="CouponDelete" method="post">
-    <br />
-    <div class="container border p-3">
-        <h1 class="text-white text-center">Delete Coupon</h1>
-
-        <hr />
-        <div class="row">
-			<input asp-for="@Model.CouponId" hidden />
-            <div class="col-2">
-                <label class="control-label pt-2" style="font-size:20px;">Coupon Code</label>
-            </div>
-            <div class="col-10 pb-3">
-                <input disabled asp-for="CouponCode" class="form-control" />
-                <span asp-validation-for="CouponCode" class="text-danger"></span>
-            </div>
-            <div class="col-2">
-                <label class="control-label pt-2" style="font-size:20px;">Discount Amount</label>
-            </div>
-            <div class="col-10 pb-3">
-                <input disabled asp-for="DiscountAmount" class="form-control" />
-                <span asp-validation-for="DiscountAmount" class="text-danger"></span>
-            </div>
-            <div class="col-2">
-                <label class="control-label pt-2" style="font-size:20px;">Minimun Discount</label>
-            </div>
-            <div class="col-10 pb-3">
-                <input disabled asp-for="MinDiscount" class="form-control" />
-                <span asp-validation-for="MinDiscount" class="text-danger"></span>
-            </div>
-
-            <div class="col-5 offset-2">
-                <a asp-action="CouponIndex" class="btn-primary btn form-control ">Back to List</a>
-            </div>
-            <div class="col-5">
-                <input type="submit" value="Delete" class="btn btn-success form-control" />
-
-            </div>
-
-        </div>
-
-        <div>
-        </div>
-    </div>
-</form>
-@section Scripts {
-    <partial name="_ValidationScriptsPartial"></partial>
+@{
+	ViewData["Title"] = "Delete Coupon";
 }
 
+<form asp-action="CouponDelete" method="post">
+	<div class="card mx-auto overflow-hidden" style="max-width: 48rem;">
+		<div class="card-header theme-inverse py-4 px-5">
+			<h1 class="h3 mb-0 text-center">Delete Coupon</h1>
+		</div>
+		<div class="card-body p-5 d-flex flex-column gap-4">
+			<input asp-for="@Model.CouponId" hidden />
+			<div class="form-field">
+				<label asp-for="CouponCode" class="form-label">Coupon Code</label>
+				<input disabled asp-for="CouponCode" class="form-control" />
+				<span asp-validation-for="CouponCode" class="fg-danger text-sm"></span>
+			</div>
+			<div class="form-field">
+				<label asp-for="DiscountAmount" class="form-label">Discount Amount</label>
+				<input disabled asp-for="DiscountAmount" class="form-control" />
+				<span asp-validation-for="DiscountAmount" class="fg-danger text-sm"></span>
+			</div>
+			<div class="form-field">
+				<label asp-for="MinDiscount" class="form-label">Minimum Discount</label>
+				<input disabled asp-for="MinDiscount" class="form-control" />
+				<span asp-validation-for="MinDiscount" class="fg-danger text-sm"></span>
+			</div>
+		</div>
+		<div class="card-footer p-4">
+			<div class="row g-3">
+				<div class="col-12 md:col-6">
+					<a asp-action="CouponIndex" class="btn btn-outline theme-secondary w-100">Back to List</a>
+				</div>
+				<div class="col-12 md:col-6">
+					<input type="submit" value="Delete" class="btn btn-solid theme-danger w-100" />
+				</div>
+			</div>
+		</div>
+	</div>
+</form>
+
+@section Scripts {
+	<partial name="_ValidationScriptsPartial"></partial>
+}
