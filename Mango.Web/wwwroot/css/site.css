@@ -1,31 +1,122 @@
+/* Application shell & Morph v6 extensions */
 html {
-  font-size: 14px;
-}
-
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
-}
-
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+  font-size: 16px;
 }
 
 body {
-  margin-bottom: 60px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.app-main {
+  flex: 1 0 auto;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.app-footer {
+  border-block-start: 1px solid var(--bs-border-color);
+  color: var(--bs-fg-3);
+}
+
+/* Surface cards & product media */
+.morph-surface {
+  background-color: var(--bs-card-bg);
+  border-radius: var(--bs-radius-7);
+  box-shadow: 5px 5px 10px light-dark(#4a679233, #0003), -5px -5px 10px light-dark(#fff6, #ffffff0d);
+}
+
+.product-card-img {
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background-color: var(--bs-bg-2);
+}
+
+/* Button hover/focus float animation */
+.btn,
+.btn-solid,
+.btn-outline,
+.btn-subtle,
+.btn-text,
+.btn-icon {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+}
+
+.btn:not(:disabled, .disabled):hover,
+.btn:not(:disabled, .disabled):focus-visible,
+.btn-solid:not(:disabled, .disabled):hover,
+.btn-solid:not(:disabled, .disabled):focus-visible,
+.btn-outline:not(:disabled, .disabled):hover,
+.btn-outline:not(:disabled, .disabled):focus-visible,
+.btn-subtle:not(:disabled, .disabled):hover,
+.btn-subtle:not(:disabled, .disabled):focus-visible,
+.btn-text:not(:disabled, .disabled):hover,
+.btn-text:not(:disabled, .disabled):focus-visible,
+.btn-icon:not(:disabled, .disabled):hover,
+.btn-icon:not(:disabled, .disabled):focus-visible {
+  transform: translateY(-2px);
+  box-shadow: var(--bs-box-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn-solid,
+  .btn-outline,
+  .btn-subtle,
+  .btn-text,
+  .btn-icon {
+    transition: none;
+  }
+
+  .btn:not(:disabled, .disabled):hover,
+  .btn:not(:disabled, .disabled):focus-visible,
+  .btn-solid:not(:disabled, .disabled):hover,
+  .btn-solid:not(:disabled, .disabled):focus-visible,
+  .btn-outline:not(:disabled, .disabled):hover,
+  .btn-outline:not(:disabled, .disabled):focus-visible,
+  .btn-subtle:not(:disabled, .disabled):hover,
+  .btn-subtle:not(:disabled, .disabled):focus-visible,
+  .btn-text:not(:disabled, .disabled):hover,
+  .btn-text:not(:disabled, .disabled):focus-visible,
+  .btn-icon:not(:disabled, .disabled):hover,
+  .btn-icon:not(:disabled, .disabled):focus-visible {
+    transform: none;
+  }
+}
+
+/* jQuery Unobtrusive Validation integration */
+.form-control.input-validation-error {
+  --bs-control-border-color: var(--bs-danger-border);
+  outline: 2px solid var(--bs-danger-focus-ring);
+}
+
+.field-validation-error,
+.validation-summary-errors {
+  color: var(--bs-danger-fg);
+  font-size: var(--bs-font-size-sm);
+}
+
+/* DataTables integration with Morph CSS variables */
+.dt-container {
+  color: var(--bs-fg-body);
+}
+
+.dt-container .dt-input,
+.dt-container .dt-search input,
+.dt-container .dt-length select {
+  background-color: var(--bs-btn-input-bg);
+  color: var(--bs-fg-body);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-radius-5);
+  padding: 0.375rem 0.75rem;
+}
+
+.dt-container .dt-paging .dt-paging-button {
+  color: var(--bs-fg-body) !important;
+  border-radius: var(--bs-radius-5);
+}
+
+.dt-container .dt-paging .dt-paging-button.current {
+  background: var(--bs-primary-bg) !important;
+  color: var(--bs-primary-contrast) !important;
+  border-color: transparent !important;
 }
