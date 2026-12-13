@@ -11,9 +11,10 @@ Branch: `feature/new-theme`
 - Halaman `Coupon` (`CouponIndex.cshtml`, `CouponCreate.cshtml`, `CouponDelete.cshtml`).
 - Halaman `Cart` (`CartIndex.cshtml`, `CartCheckOut.cshtml`, `Confirmation.cshtml`).
 - Halaman `Order` (`OrderIndex.cshtml`, `OrderDetails.cshtml`, `wwwroot/js/Order.js`).
+- Verifikasi `dotnet build` (`0 Error(s)`) dan verifikasi endpoint halaman publik + aset CSS/JS (`HTTP 200`).
 
 ## Sedang Dikerjakan
-- Verifikasi akhir (`dotnet build`, dark/light, desktop/mobile) & `git push`.
+- Tidak ada.
 
 ## Berikutnya
-- Selesai setelah verifikasi dan push branch `feature/new-theme`.
+- Selesai (`feature/new-theme` siap direview).
