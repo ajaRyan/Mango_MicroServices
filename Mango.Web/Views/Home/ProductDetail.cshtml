@@ -1,51 +1,47 @@
 ﻿@using System.Globalization
 @model ProductDto;
+@{
+	ViewData["Title"] = Model.ProductName;
+}
 
 <form method="post">
-    <div class=" pt-4">
-		<input type="hidden" asp-for="ProductId" />
-        <div class="card container" style="border:1px solid #808080;">
-            <div class="card-header bg-dark text-light row" style="border-radius: 0px;">
-                <div class="col-12 col-md-6">
-                    <h1 class="text-white">@Model.ProductName</h1>
-                </div>
-                <div class="col-12 col-md-6 text-end">
-                    <h1 class="text-warning">@Model.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</h1>
-                </div>
-            </div>
-            <div class="card-body">
-                <div class="container rounded p-2">
-                    <div class="row">
-                        <div class="col-12 col-lg-4 p-1 text-center">
-                            <img src="@Model.ImageUrl" style="border-radius:35px;" width="100%" class="rounded" />
-                        </div>
-                        <div class="col-12 col-lg-8">
-                            <div class="row pl-3">
-
-                                <div class="col-12">
-                                    <span class="badge bg-primary text-success p-3 border">@Model.CategoryName</span>
-                                    <p class="text-secondary pt-3">@Model.Description</p>
-                                </div>
-                            </div>
-                            <div class="row mx-0">
-                                <input asp-for="Count" class="form-control" />
-								<span asp-validation-for="Count" class="text-danger"></span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="card-footer row bg-dark">
-                <div class="col-12 col-md-6 pb-1 ">
-                    <a asp-action="index" class="btn btn-success btn-square form-control btn-lg" style="height:50px;">Back to List</a>
-                </div>
-                <div class="col-12 col-md-6 ">
-                    <button type="submit" class="btn btn-primary form-control btn-lg" style="height:50px;">Add to Cart</button>
-                </div>
-            </div>
-        </div>
-    </div>
+	<input type="hidden" asp-for="ProductId" />
+	<div class="card overflow-hidden">
+		<div class="card-header theme-inverse d-flex flex-column md:flex-row justify-content-between align-items-md-center gap-2 py-4 px-5">
+			<h1 class="h3 mb-0">@Model.ProductName</h1>
+			<span class="h4 mb-0 fg-warning font-tabular-nums">@Model.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
+		</div>
+		<div class="card-body p-5">
+			<div class="row g-6 align-items-start">
+				<div class="col-12 lg:col-4 text-center">
+					<img src="@Model.ImageUrl" alt="@Model.ProductName" class="card-img img-fluid product-card-img" />
+				</div>
+				<div class="col-12 lg:col-8 d-flex flex-column gap-4">
+					<div>
+						<span class="badge badge-subtle theme-primary badge-lg">@Model.CategoryName</span>
+					</div>
+					<p class="fg-2 mb-0">@Model.Description</p>
+					<div class="form-field" style="max-width: 14rem;">
+						<label asp-for="Count" class="form-label">Quantity</label>
+						<input asp-for="Count" class="form-control" />
+						<span asp-validation-for="Count" class="fg-danger text-sm"></span>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="card-footer p-4">
+			<div class="row g-3">
+				<div class="col-12 md:col-6">
+					<a asp-action="Index" class="btn btn-outline theme-secondary w-100">Back to List</a>
+				</div>
+				<div class="col-12 md:col-6">
+					<button type="submit" class="btn btn-solid theme-primary w-100">Add to Cart</button>
+				</div>
+			</div>
+		</div>
+	</div>
 </form>
+
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+	<partial name="_ValidationScriptsPartial" />
 }
