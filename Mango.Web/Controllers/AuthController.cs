@@ -114,6 +114,90 @@ namespace Mango.Web.Controllers
             return View(obj);
         }
 
+        [HttpPost]
+        public async Task<IActionResult> ExternalLogin(string provider, string? returnUrl = null)
+        {
+            if (string.IsNullOrWhiteSpace(provider))
+            {
+                TempData["Error"] = "Invalid external login provider.";
+                return RedirectToAction(nameof(Login));
+            }
+
+            var schemeProvider = HttpContext.RequestServices.GetRequiredService<IAuthenticationSchemeProvider>();
+            var scheme = await schemeProvider.GetSchemeAsync(provider);
+            if (scheme == null)
+            {
+                TempData["Error"] = $"{provider} login is not configured yet. Please configure its credentials in appsettings.json or User Secrets.";
+                return RedirectToAction(nameof(Login));
+            }
+
+            var redirectUrl = Url.Action(nameof(ExternalLoginCallback), "Auth", new { returnUrl });
+            var properties = new AuthenticationProperties { RedirectUri = redirectUrl };
+            return Challenge(properties, provider);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExternalLoginCallback(string? returnUrl = null, string? remoteError = null)
+        {
+            if (!string.IsNullOrEmpty(remoteError))
+            {
+                TempData["Error"] = $"External login error: {remoteError}";
+                return RedirectToAction(nameof(Login));
+            }
+
+            var result = await HttpContext.AuthenticateAsync("External");
+            if (!result.Succeeded || result.Principal == null)
+            {
+                TempData["Error"] = "Failed to authenticate with external provider.";
+                return RedirectToAction(nameof(Login));
+            }
+
+            var provider = result.Properties?.Items.TryGetValue(".AuthScheme", out var schemeName) == true && !string.IsNullOrWhiteSpace(schemeName)
+                ? schemeName
+                : result.Principal.Identity?.AuthenticationType ?? string.Empty;
+
+            var providerKey = result.Principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+            var email = result.Principal.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+            var name = result.Principal.FindFirstValue(ClaimTypes.Name);
+
+            await HttpContext.SignOutAsync("External");
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(providerKey))
+            {
+                TempData["Error"] = "External provider did not return a valid email or identifier.";
+                return RedirectToAction(nameof(Login));
+            }
+
+            var responses = await _authService.ExternalLoginAsync(new ExternalLoginRequestDto
+            {
+                Provider = provider,
+                ProviderKey = providerKey,
+                Email = email,
+                Name = name
+            });
+
+            if (responses is { IsSuccess: true, Result: not null })
+            {
+                var loginResponse = JsonConvert.DeserializeObject<LoginResponseDto>(Convert.ToString(responses.Result)!);
+                if (loginResponse != null)
+                {
+                    await SetSignInUser(loginResponse);
+                    _tokenProvider.SetToken(loginResponse.Token);
+                    TempData["Success"] = "Login Successful";
+
+                    if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                    {
+                        return Redirect(returnUrl);
+                    }
+
+                    return RedirectToAction("Index", "Home");
+                }
+            }
+
+            TempData["Error"] = responses?.Message ?? "External login failed.";
+            return RedirectToAction(nameof(Login));
+        }
+
         public IActionResult Logout()
         {
             //Method SignOutAsync untuk SingOut User

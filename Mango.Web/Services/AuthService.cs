@@ -32,6 +32,16 @@ namespace Mango.Web.Services
             },withBearer : false);
         }
 
+        public async Task<ResponsesDto?> ExternalLoginAsync(ExternalLoginRequestDto externalLoginRequestDto)
+        {
+            return await _baseService.SendAsync(new RequestDto()
+            {
+                ApiType = ApiType.POST,
+                Data = externalLoginRequestDto,
+                Url = SD.AuthApiBase + "/api/auth/external-login"
+            }, withBearer: false);
+        }
+
         public async Task<ResponsesDto?> RegisterAsync(RegistrationRequestDto registrationRequestDto)
         {
             return await _baseService.SendAsync(new RequestDto()

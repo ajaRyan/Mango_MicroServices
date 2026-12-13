@@ -6,6 +6,7 @@ namespace Mango.Service.AuthApi.Services.IServices
     {
         Task<string> Register(RegistrationRequestDto registrationRequestDto);
         Task<LoginResponseDto> Login(LoginRequestDto loginRequestDto);
+        Task<LoginResponseDto> ExternalLogin(ExternalLoginRequestDto externalLoginRequestDto);
         Task<bool> AssignRole(string email, string role);
     }
 }

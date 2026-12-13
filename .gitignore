@@ -364,3 +364,9 @@ FodyWeavers.xsd
 
 # Downloaded product seeder images
 Mango.Service.ProductApi/wwwroot/ProductImages/dummy-*
+
+# Local secrets and sensitive configuration
+**/appsettings.Local.json
+**/appsettings.*.Local.json
+.env
+.env.*

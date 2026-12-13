@@ -273,6 +273,50 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         }
     }
 
+    [Fact]
+    public async Task ExternalLogin_AutoProvisionsCustomerAndReusesAccount()
+    {
+        var authClient = _cluster.AuthFactory.CreateClient();
+        var email = $"oauth-{Guid.NewGuid():N}@mango.test";
+
+        var googleResp = await authClient.PostAsJsonAsync("/api/auth/external-login", new
+        {
+            provider = "Google",
+            providerKey = "google-sub-12345",
+            email,
+            name = "OAuth Test User"
+        });
+        Assert.Equal(HttpStatusCode.OK, googleResp.StatusCode);
+
+        string firstUserId;
+        using (var doc = JsonDocument.Parse(await googleResp.Content.ReadAsStringAsync()))
+        {
+            Assert.True(doc.RootElement.GetProperty("isSuccess").GetBoolean());
+            var result = doc.RootElement.GetProperty("result");
+            firstUserId = result.GetProperty("user").GetProperty("id").GetString()!;
+            Assert.Equal(email, result.GetProperty("user").GetProperty("email").GetString());
+            Assert.False(string.IsNullOrWhiteSpace(result.GetProperty("token").GetString()));
+        }
+
+        // Linking a second provider (Facebook) with the same email reuses the same user account
+        var fbResp = await authClient.PostAsJsonAsync("/api/auth/external-login", new
+        {
+            provider = "Facebook",
+            providerKey = "fb-id-67890",
+            email,
+            name = "OAuth Test User"
+        });
+        Assert.Equal(HttpStatusCode.OK, fbResp.StatusCode);
+
+        using (var fbDoc = JsonDocument.Parse(await fbResp.Content.ReadAsStringAsync()))
+        {
+            Assert.True(fbDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+            var result = fbDoc.RootElement.GetProperty("result");
+            Assert.Equal(firstUserId, result.GetProperty("user").GetProperty("id").GetString());
+            Assert.False(string.IsNullOrWhiteSpace(result.GetProperty("token").GetString()));
+        }
+    }
+
     private static async Task<(string UserId, string Token)> RegisterAndLoginAsync(
         HttpClient authClient, string email, string name, string password, string role)
     {

@@ -7,6 +7,7 @@ namespace Mango.Web.Services.IServices
         Task<ResponsesDto?> RegisterAsync(RegistrationRequestDto registrationRequestDto);
         Task<ResponsesDto?> AssignRoleAsync(RegistrationRequestDto registrationRequestDto);
         Task<ResponsesDto?> LoginAsync(LoginRequestDto loginRequestDto);
+        Task<ResponsesDto?> ExternalLoginAsync(ExternalLoginRequestDto externalLoginRequestDto);
         
     }
 }

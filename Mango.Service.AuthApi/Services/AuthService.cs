@@ -147,5 +147,82 @@ namespace Mango.Service.AuthApi.Services
             }
             return false;
         }
+
+        public async Task<LoginResponseDto> ExternalLogin(ExternalLoginRequestDto externalLoginRequestDto)
+        {
+            if (string.IsNullOrWhiteSpace(externalLoginRequestDto.Provider) ||
+                string.IsNullOrWhiteSpace(externalLoginRequestDto.ProviderKey) ||
+                string.IsNullOrWhiteSpace(externalLoginRequestDto.Email))
+            {
+                return new LoginResponseDto { User = null, Token = string.Empty };
+            }
+
+            var provider = externalLoginRequestDto.Provider.Trim();
+            var providerKey = externalLoginRequestDto.ProviderKey.Trim();
+            var email = externalLoginRequestDto.Email.Trim();
+
+            var user = await _userManager.FindByLoginAsync(provider, providerKey);
+            if (user == null)
+            {
+                user = await _userManager.FindByEmailAsync(email);
+                if (user == null)
+                {
+                    user = new ApplicationUser
+                    {
+                        UserName = email,
+                        Email = email,
+                        NormalizedEmail = email.ToUpperInvariant(),
+                        NormalizedUserName = email.ToUpperInvariant(),
+                        Name = string.IsNullOrWhiteSpace(externalLoginRequestDto.Name) ? email : externalLoginRequestDto.Name.Trim(),
+                        PhoneNumber = string.Empty,
+                        EmailConfirmed = true
+                    };
+
+                    var createResult = await _userManager.CreateAsync(user);
+                    if (!createResult.Succeeded)
+                    {
+                        return new LoginResponseDto { User = null, Token = string.Empty };
+                    }
+
+                    if (!await _roleManager.RoleExistsAsync("CUSTOMER"))
+                    {
+                        await _roleManager.CreateAsync(new IdentityRole("CUSTOMER"));
+                    }
+
+                    await _userManager.AddToRoleAsync(user, "CUSTOMER");
+                }
+
+                var existingLogins = await _userManager.GetLoginsAsync(user);
+                if (!existingLogins.Any(l => l.LoginProvider == provider && l.ProviderKey == providerKey))
+                {
+                    await _userManager.AddLoginAsync(user, new UserLoginInfo(provider, providerKey, provider));
+                }
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+            if (roles.Count == 0)
+            {
+                if (!await _roleManager.RoleExistsAsync("CUSTOMER"))
+                {
+                    await _roleManager.CreateAsync(new IdentityRole("CUSTOMER"));
+                }
+                await _userManager.AddToRoleAsync(user, "CUSTOMER");
+                roles = await _userManager.GetRolesAsync(user);
+            }
+
+            var jwtToken = _jwtTokenGenerator.GenerateToken(user, roles);
+
+            return new LoginResponseDto
+            {
+                User = new UserDto
+                {
+                    Id = user.Id,
+                    Name = user.Name,
+                    Email = user.Email,
+                    PhoneNumber = user.PhoneNumber
+                },
+                Token = jwtToken
+            };
+        }
     }
 }

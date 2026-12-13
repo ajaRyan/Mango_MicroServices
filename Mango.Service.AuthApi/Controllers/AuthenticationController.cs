@@ -59,6 +59,23 @@ namespace Mango.Service.AuthApi.Controllers
             return Ok(_responsesDto);
         }
 
+        [HttpPost("external-login")]
+        public async Task<IActionResult> ExternalLogin([FromBody] ExternalLoginRequestDto externalLoginRequestDto)
+        {
+            var loginResponse = await _authService.ExternalLogin(externalLoginRequestDto);
+            if (loginResponse.User == null)
+            {
+                _responsesDto.IsSuccess = false;
+                _responsesDto.Message = "External login failed.";
+                return BadRequest(_responsesDto);
+            }
+
+            _responsesDto.IsSuccess = true;
+            _responsesDto.Result = loginResponse;
+            _responsesDto.Message = string.Empty;
+            return Ok(_responsesDto);
+        }
+
         [HttpPost("assignRole")]
         public async Task<IActionResult> AssignRole([FromBody] RegistrationRequestDto model)
         {
