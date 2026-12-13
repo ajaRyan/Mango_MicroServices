@@ -120,3 +120,9 @@ body {
   color: var(--bs-primary-contrast) !important;
   border-color: transparent !important;
 }
+
+/* Toastr theme alignment */
+#toast-container > div {
+  border-radius: var(--bs-radius-7);
+  box-shadow: var(--bs-box-shadow-lg);
+}
