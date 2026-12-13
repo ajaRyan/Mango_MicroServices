@@ -36,7 +36,6 @@ namespace Mango.Service.ProductApi.Controllers
         }
 
         [HttpGet("{id:int}")]
-        [Authorize]
         public ResponsesDto GetProductById(int id)
         {
             try

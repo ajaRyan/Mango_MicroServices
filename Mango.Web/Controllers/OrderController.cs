@@ -1,6 +1,7 @@
 ﻿using Mango.Web.Models;
 using Mango.Web.Services.IServices;
 using Mango.Web.Utility;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -9,9 +10,11 @@ using System.Security.Claims;
 
 namespace Mango.Web.Controllers
 {
+    [Authorize]
     public class OrderController : Controller
     {
         private readonly IOrderService _orderService;
+        
         public OrderController(IOrderService orderService)
         {
             _orderService = orderService;
@@ -44,6 +47,7 @@ namespace Mango.Web.Controllers
         }
 
         [HttpGet]
+        [Authorize]
         public async Task<IActionResult> GetAllOrders(string status)
         {
             IEnumerable<OrderHeaderDto>? orderheader = null;

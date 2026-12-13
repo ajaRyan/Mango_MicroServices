@@ -1,6 +1,7 @@
 using Mango.Service.ShoppingCartApi.Models.Dto;
 using Mango.Web.Models;
 using Mango.Web.Services.IServices;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.Diagnostics;
@@ -52,6 +53,7 @@ namespace Mango.Web.Controllers
         }
         [HttpPost]
         [ActionName("ProductDetail")]
+        [Authorize]
         public async Task<IActionResult> ProductDetail(ProductDto productDto)
         {
             ShoppingCartDto cartDto = new()
