@@ -3,15 +3,18 @@ using Mango.Service.ShoppingCartApi.Models;
 using Mango.Service.ShoppingCartApi.Models.Dto;
 using Mango.Service.ShoppingCartApi.Models.DTO;
 using Mango.Service.ShoppingCartApi.Services.IServices;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Reflection.PortableExecutable;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace Mango.Service.ShoppingCartApi.Controllers
 {
     [Route("api/CartApi")]
     [ApiController]
+    [Authorize]
     public class CartsController : ControllerBase
     {
         private readonly ResponsesDto _response;
@@ -26,49 +29,65 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             _couponService = couponService;
         }
 
+        private string? GetCallerUserId() =>
+            User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+            ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+
         [HttpGet("cart/{userId}")]
-        public async Task<ResponsesDto> GetCart([FromRoute] string userId)
+        public async Task<ActionResult<ResponsesDto>> GetCart([FromRoute] string userId)
         {
             try
             {
-                //Cari CartHeader berdasarkan userId
-                CartHeader? cartHeader = await _db.CartHeaders.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                if (!string.IsNullOrWhiteSpace(userId) &&
+                    !string.Equals(userId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to access this cart.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
+                // Always query by callerUserId from the authenticated JWT token
+                CartHeader? cartHeader = await _db.CartHeaders.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == callerUserId);
                 if (cartHeader == null)
                 {
-                    _response.Message = StatusCodes.Status204NoContent.ToString();
-                    _response.IsSuccess = false;
-                    _response.Result = null;
-                    return _response;
+                    _response.IsSuccess = true;
+                    _response.Message = string.Empty;
+                    _response.Result = new ShoppingCartDto
+                    {
+                        CartHeader = new CartHeaderDto { UserId = callerUserId },
+                        CartDetails = new List<CartDetailsDto>()
+                    };
+                    return Ok(_response);
                 }
+
                 ShoppingCartDto cartDto = new()
                 {
-                    CartHeader = cartHeader.ToDto()
-                };
-                if (cartHeader != null)
-                {
-                    cartDto.CartDetails = _db.CartDetails
+                    CartHeader = cartHeader.ToDto(),
+                    CartDetails = await _db.CartDetails
                         .AsNoTracking()
                         .Where(u => u.CartHeaderId == cartHeader.CartHeaderId)
                         .Select(d => d.ToDto())
-                        .ToList();
-                }
+                        .ToListAsync()
+                };
+
                 IEnumerable<ProductDto> productList = await _productService.GetProducts();
-                if (cartDto.CartDetails != null)
+                foreach (var item in cartDto.CartDetails)
                 {
-                    //Hitung total harga di CartHeader
-                    foreach (var item in cartDto.CartDetails)
+                    item.Product = productList.FirstOrDefault(u => u.ProductId == item.ProductId);
+                    if (item.Product != null)
                     {
-                        item.Product = productList.FirstOrDefault(u => u.ProductId == item.ProductId);
-                        if (item.Product != null)
-                        {
-                            //Tambahkan ke CartTotal dengan rumus Count * Price
-                            cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
-                        }
+                        cartDto.CartHeader.CartTotal += (item.Count * item.Product.Price);
                     }
                 }
 
-
-                //Jika Ada coupon code maka hitung diskon
                 if (!string.IsNullOrEmpty(cartDto.CartHeader.CouponCode))
                 {
                     CouponDto? coupon = await _couponService.GetCoupon(cartDto.CartHeader.CouponCode);
@@ -79,7 +98,6 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                     }
                 }
 
-
                 _response.Result = cartDto;
             }
             catch (Exception ex)
@@ -87,60 +105,97 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
-            return _response;
+            return Ok(_response);
         }
 
 
         [HttpPost("CartUpsert")]
-        public async Task<ResponsesDto> CartUpsert([FromBody] ShoppingCartDto cartDto)
+        public async Task<ActionResult<ResponsesDto>> CartUpsert([FromBody] ShoppingCartDto cartDto)
         {
             try
             {
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                if (cartDto.CartHeader != null &&
+                    !string.IsNullOrWhiteSpace(cartDto.CartHeader.UserId) &&
+                    !string.Equals(cartDto.CartHeader.UserId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to modify this cart.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
                 if (cartDto.CartDetails == null || !cartDto.CartDetails.Any())
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Cart details cannot be empty.";
-                    return _response;
+                    return Ok(_response);
                 }
 
+                cartDto.CartHeader ??= new CartHeaderDto();
+                cartDto.CartHeader.UserId = callerUserId;
+
                 var firstDetail = cartDto.CartDetails.First();
-                var checkHeader = await _db.CartHeaders.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == cartDto.CartHeader.UserId);
+                var checkHeader = await _db.CartHeaders.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == callerUserId);
                 if (checkHeader == null)
                 {
-                    // <--First Time add Product-->
-
-                    //Buat Object header baru dengan Mapping
-                    CartHeader newHeader = cartDto.CartHeader.ToEntity();
-                    //Tambahkan ke Database Dulu agar bisa dapat Header ID
+                    // Do not trust CartHeaderId or CouponCode from request body
+                    CartHeader newHeader = new()
+                    {
+                        UserId = callerUserId
+                    };
                     _db.CartHeaders.Add(newHeader);
                     await _db.SaveChangesAsync();
 
-                    firstDetail.CartHeaderId = newHeader.CartHeaderId;
-                    CartDetails cartDetails = firstDetail.ToEntity();
+                    // Do not trust CartHeaderId or CartDetailsId from request body
+                    CartDetails cartDetails = new()
+                    {
+                        CartHeaderId = newHeader.CartHeaderId,
+                        ProductId = firstDetail.ProductId,
+                        Count = firstDetail.Count
+                    };
                     _db.CartDetails.Add(cartDetails);
                     await _db.SaveChangesAsync();
+
+                    cartDto.CartHeader.CartHeaderId = newHeader.CartHeaderId;
+                    firstDetail.CartHeaderId = newHeader.CartHeaderId;
+                    firstDetail.CartDetailsId = cartDetails.CartDetailsId;
                 }
                 else
                 {
-                    //Update The CartDetails
-                    CartDetails? checkDetail = await _db.CartDetails.AsNoTracking()
+                    // Lookup by server-side CartHeaderId and ProductId only
+                    CartDetails? checkDetail = await _db.CartDetails
                         .FirstOrDefaultAsync(u => u.CartHeaderId == checkHeader.CartHeaderId && u.ProductId == firstDetail.ProductId);
                     if (checkDetail == null)
                     {
-                        //No same Product => Create new Details
-                        firstDetail.CartHeaderId = checkHeader.CartHeaderId;
-                        CartDetails cartDetails = firstDetail.ToEntity();
+                        CartDetails cartDetails = new()
+                        {
+                            CartHeaderId = checkHeader.CartHeaderId,
+                            ProductId = firstDetail.ProductId,
+                            Count = firstDetail.Count
+                        };
                         _db.CartDetails.Add(cartDetails);
                         await _db.SaveChangesAsync();
+
+                        firstDetail.CartHeaderId = checkHeader.CartHeaderId;
+                        firstDetail.CartDetailsId = cartDetails.CartDetailsId;
                     }
                     else
                     {
-                        firstDetail.Count += checkDetail.Count;
+                        checkDetail.Count += firstDetail.Count;
+                        await _db.SaveChangesAsync();
+
+                        firstDetail.Count = checkDetail.Count;
                         firstDetail.CartHeaderId = checkDetail.CartHeaderId;
                         firstDetail.CartDetailsId = checkDetail.CartDetailsId;
-                        _db.CartDetails.Update(firstDetail.ToEntity());
-                        await _db.SaveChangesAsync();
                     }
+                    cartDto.CartHeader.CartHeaderId = checkHeader.CartHeaderId;
                 }
                 _response.Result = cartDto;
             }
@@ -149,21 +204,39 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
-            return _response;
+            return Ok(_response);
         }
 
 
         [HttpPost("RemoveCart/{cartDetailsId:int}")]
-        public async Task<ResponsesDto> RemoveCartDetails([FromRoute] int cartDetailsId)
+        public async Task<ActionResult<ResponsesDto>> RemoveCartDetails([FromRoute] int cartDetailsId)
         {
             try
             {
-                CartDetails? cartDetail = await _db.CartDetails.FirstOrDefaultAsync(u => u.CartDetailsId == cartDetailsId);
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                CartDetails? cartDetail = await _db.CartDetails
+                    .Include(u => u.cartHeader)
+                    .FirstOrDefaultAsync(u => u.CartDetailsId == cartDetailsId);
                 if (cartDetail == null)
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Cart item not found.";
-                    return _response;
+                    return Ok(_response);
+                }
+
+                if (cartDetail.cartHeader == null ||
+                    !string.Equals(cartDetail.cartHeader.UserId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to modify this cart.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
                 }
 
                 int totalCartDetails = await _db.CartDetails.CountAsync(u => u.CartHeaderId == cartDetail.CartHeaderId);
@@ -171,11 +244,7 @@ namespace Mango.Service.ShoppingCartApi.Controllers
 
                 if (totalCartDetails == 1)
                 {
-                    CartHeader? cartHeader = await _db.CartHeaders.FirstOrDefaultAsync(u => u.CartHeaderId == cartDetail.CartHeaderId);
-                    if (cartHeader != null)
-                    {
-                        _db.CartHeaders.Remove(cartHeader);
-                    }
+                    _db.CartHeaders.Remove(cartDetail.cartHeader);
                 }
                 await _db.SaveChangesAsync();
                 _response.Message = "Success";
@@ -186,24 +255,41 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
-            return _response;
+            return Ok(_response);
         }
 
 
         [HttpPost("ApplyCoupon")]
-        public async Task<ResponsesDto> ApplyCoupon([FromBody] ShoppingCartDto cartDto)
+        public async Task<ActionResult<ResponsesDto>> ApplyCoupon([FromBody] ShoppingCartDto cartDto)
         {
             try
             {
-                var cartHeaderFromDb = await _db.CartHeaders.FirstOrDefaultAsync(u => u.UserId == cartDto.CartHeader.UserId);
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                if (cartDto.CartHeader != null &&
+                    !string.IsNullOrWhiteSpace(cartDto.CartHeader.UserId) &&
+                    !string.Equals(cartDto.CartHeader.UserId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to modify this cart.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
+                var cartHeaderFromDb = await _db.CartHeaders.FirstOrDefaultAsync(u => u.UserId == callerUserId);
                 if (cartHeaderFromDb == null)
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Cart not found.";
-                    return _response;
+                    return Ok(_response);
                 }
 
-                var couponCode = cartDto.CartHeader.CouponCode ?? string.Empty;
+                var couponCode = cartDto.CartHeader?.CouponCode ?? string.Empty;
                 CouponDto? validateCoupon = string.IsNullOrWhiteSpace(couponCode)
                     ? null
                     : await _couponService.GetCoupon(couponCode);
@@ -227,21 +313,38 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 _response.Message = ex.Message.ToString();
                 _response.IsSuccess = false;
             }
-            return _response;
+            return Ok(_response);
         }
 
 
         [HttpPost("RemoveCoupon")]
-        public async Task<ResponsesDto> RemoveCoupon([FromBody] ShoppingCartDto cartDto)
+        public async Task<ActionResult<ResponsesDto>> RemoveCoupon([FromBody] ShoppingCartDto cartDto)
         {
             try
             {
-                var cartHeaderFromDb = await _db.CartHeaders.FirstOrDefaultAsync(u => u.UserId == cartDto.CartHeader.UserId);
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                if (cartDto.CartHeader != null &&
+                    !string.IsNullOrWhiteSpace(cartDto.CartHeader.UserId) &&
+                    !string.Equals(cartDto.CartHeader.UserId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to modify this cart.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
+                var cartHeaderFromDb = await _db.CartHeaders.FirstOrDefaultAsync(u => u.UserId == callerUserId);
                 if (cartHeaderFromDb == null)
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Cart not found.";
-                    return _response;
+                    return Ok(_response);
                 }
                 cartHeaderFromDb.CouponCode = string.Empty;
                 _db.CartHeaders.Update(cartHeaderFromDb);
@@ -254,11 +357,8 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 _response.Message = ex.Message.ToString();
                 _response.IsSuccess = false;
             }
-            return _response;
+            return Ok(_response);
         }
-
-
-
     }
 }
 

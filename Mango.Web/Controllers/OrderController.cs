@@ -96,6 +96,7 @@ namespace Mango.Web.Controllers
             return Json(new { data = orderheader });
         }
         [HttpPost]
+        [Authorize(Roles = SD.RoleAdmin)]
         public async Task<IActionResult> ReadyForPickup(int id)
         {
             ResponsesDto response = await _orderService.UpdateOrderStatusAsync(id, SD.Status_InProcess);
@@ -108,6 +109,7 @@ namespace Mango.Web.Controllers
 
         }
         [HttpPost]
+        [Authorize(Roles = SD.RoleAdmin)]
         public async Task<IActionResult> CancelOrder(int id)
         {
             ResponsesDto response = await _orderService.UpdateOrderStatusAsync(id, SD.Status_Cancelled);
@@ -120,6 +122,7 @@ namespace Mango.Web.Controllers
 
         }
         [HttpPost]
+        [Authorize(Roles = SD.RoleAdmin)]
         public async Task<IActionResult> CompleteOrder(int id)
         {
             ResponsesDto response = await _orderService.UpdateOrderStatusAsync(id, SD.Status_Completed);

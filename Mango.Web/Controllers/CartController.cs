@@ -2,6 +2,7 @@
 using Mango.Web.Models;
 using Mango.Web.Services.IServices;
 using Mango.Web.Utility;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.IdentityModel.Tokens.Jwt;
@@ -9,6 +10,7 @@ using System.Threading.Tasks;
 
 namespace Mango.Web.Controllers
 {
+    [Authorize]
     public class CartController : Controller
     {
         private readonly IShoppingCartService _cartService;
@@ -47,13 +49,24 @@ namespace Mango.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> CartCheckOut()
         {
-            return View(await GetCartByUserID());
+            ShoppingCartDto cart = await GetCartByUserID();
+            if (cart.CartDetails == null || !cart.CartDetails.Any())
+            {
+                TempData["Error"] ??= "Your shopping cart is empty.";
+                return RedirectToAction(nameof(CartIndex));
+            }
+            return View(cart);
         }
         [HttpPost]
         [ActionName("CartCheckOut")]
         public async Task<IActionResult> CartCheckOut(ShoppingCartDto cartDto)
         {
             ShoppingCartDto cart = await GetCartByUserID();
+            if (cart.CartDetails == null || !cart.CartDetails.Any())
+            {
+                TempData["Error"] ??= "Your shopping cart is empty.";
+                return RedirectToAction(nameof(CartIndex));
+            }
             cart.CartHeader.Name = cartDto.CartHeader.Name;
             cart.CartHeader.Email = cartDto.CartHeader.Email;
             cart.CartHeader.Phone = cartDto.CartHeader.Phone;
@@ -145,18 +158,27 @@ namespace Mango.Web.Controllers
             return RedirectToAction(nameof(CartIndex));
         }
 
-        [HttpGet]
         private async Task<ShoppingCartDto> GetCartByUserID()
         {
             var id = User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-            ResponsesDto response = await _cartService.GetCartByUserIdAsync(id);
-
-            if (response != null && response.IsSuccess)
+            if (string.IsNullOrWhiteSpace(id))
             {
-                ShoppingCartDto? cart = JsonConvert.DeserializeObject<ShoppingCartDto>(Convert.ToString(response.Result));
-                return cart;
+                return new ShoppingCartDto();
             }
-            else
+
+            ResponsesDto? response = await _cartService.GetCartByUserIdAsync(id);
+
+            if (response is { IsSuccess: true, Result: not null })
+            {
+                ShoppingCartDto? cart = JsonConvert.DeserializeObject<ShoppingCartDto>(Convert.ToString(response.Result)!);
+                if (cart != null)
+                {
+                    cart.CartHeader ??= new CartHeaderDto { UserId = id };
+                    cart.CartDetails ??= new List<CartDetailsDto>();
+                    return cart;
+                }
+            }
+            else if (response != null && !string.IsNullOrWhiteSpace(response.Message))
             {
                 TempData["Error"] = response.Message;
             }

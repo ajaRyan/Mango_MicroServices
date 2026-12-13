@@ -28,9 +28,13 @@ namespace Mango.Service.OrderApi.Controllers
             _productService = productService;
         }
 
+        private string? GetCallerUserId() =>
+            User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+            ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+
         [Authorize]
         [HttpGet("GetOrders")]
-        public async Task<ResponsesDto> Gets([FromQuery] string? userId = "")
+        public async Task<ActionResult<ResponsesDto>> Gets([FromQuery] string? userId = "")
         {
             try
             {
@@ -46,14 +50,13 @@ namespace Mango.Service.OrderApi.Controllers
                 }
                 else
                 {
-                    var callerUserId = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                        ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+                    var callerUserId = GetCallerUserId();
                     if (string.IsNullOrWhiteSpace(callerUserId) ||
                         (!string.IsNullOrWhiteSpace(userId) && !string.Equals(userId, callerUserId, StringComparison.Ordinal)))
                     {
                         _response.IsSuccess = false;
                         _response.Message = "You are not authorized to access this resource.";
-                        return _response;
+                        return StatusCode(StatusCodes.Status403Forbidden, _response);
                     }
                     OrderObj = await _db.OrderHeader
                         .Include(u => u.OrderDetails)
@@ -68,13 +71,13 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
-            return _response;
+            return Ok(_response);
         }
 
 
         [Authorize]
         [HttpGet("GetOrder/{orderId:int}")]
-        public async Task<ResponsesDto> Get(int orderId)
+        public async Task<ActionResult<ResponsesDto>> Get(int orderId)
         {
             try
             {
@@ -83,16 +86,15 @@ namespace Mango.Service.OrderApi.Controllers
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Order not found.";
-                    return _response;
+                    return Ok(_response);
                 }
-                var callerUserId = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
-                    ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var callerUserId = GetCallerUserId();
                 if (!User.IsInRole(SD.RoleAdmin) &&
                     (string.IsNullOrWhiteSpace(callerUserId) || !string.Equals(OrderObj.UserId, callerUserId, StringComparison.Ordinal)))
                 {
                     _response.IsSuccess = false;
                     _response.Message = "You are not authorized to access this order.";
-                    return _response;
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
                 }
                 _response.Result = OrderObj.ToDto();
             }
@@ -101,16 +103,34 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
-            return _response;
+            return Ok(_response);
         }
 
         [Authorize]
         [HttpPost("CreateOrder")]
-        public async Task<ResponsesDto> CreateOrder([FromBody] ShoppingCartDto cartDto)
+        public async Task<ActionResult<ResponsesDto>> CreateOrder([FromBody] ShoppingCartDto cartDto)
         {
             try
             {
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                if (cartDto.CartHeader != null &&
+                    !string.IsNullOrWhiteSpace(cartDto.CartHeader.UserId) &&
+                    !string.Equals(cartDto.CartHeader.UserId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to create an order for another user.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
                 var orderHeaderDto = cartDto.CartHeader.ToOrderHeaderDto();
+                orderHeaderDto.UserId = callerUserId;
                 var orderDetailsDto = cartDto.CartDetails.Select(d => d.ToOrderDetailsDto()).ToList();
 
                 orderHeaderDto.OrderTime = DateTime.Now;
@@ -118,14 +138,11 @@ namespace Mango.Service.OrderApi.Controllers
                 orderHeaderDto.OrderDetails = orderDetailsDto;
 
                 var orderHeader = orderHeaderDto.ToEntity();
-                //Add object order Header ke DB
                 await _db.OrderHeader.AddAsync(orderHeader);
                 await _db.SaveChangesAsync();
 
-                //Set Id Order Header Dengan Data dari database
                 orderHeaderDto.OrderHeaderId = orderHeader.OrderHeaderId;
 
-                //Response Config Untuk Return
                 _response.Result = orderHeaderDto;
                 _response.Message = "Order Created";
 
@@ -135,20 +152,44 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
-            return _response;
+            return Ok(_response);
         }
 
         [Authorize]
         [HttpPost("CreateStripeSession")]
-        public async Task<ResponsesDto> CreateStripeSession(StripeRequestDto stripeRequestDto)
+        public async Task<ActionResult<ResponsesDto>> CreateStripeSession(StripeRequestDto stripeRequestDto)
         {
             try
             {
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                OrderHeader? orderHeader = await _db.OrderHeader.FirstOrDefaultAsync(u => u.OrderHeaderId == stripeRequestDto.OrderHeader.OrderHeaderId);
+                if (orderHeader == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Order not found.";
+                    return Ok(_response);
+                }
+
+                if (!User.IsInRole(SD.RoleAdmin) &&
+                    !string.Equals(orderHeader.UserId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to access this order.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
                 if (string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Stripe secret key is not configured. Order was created in pending local mode.";
-                    return _response;
+                    return Ok(_response);
                 }
 
                 var options = new Stripe.Checkout.SessionCreateOptions
@@ -195,13 +236,6 @@ namespace Mango.Service.OrderApi.Controllers
                 Session session = service.Create(options);
 
                 stripeRequestDto.StripeSessionUrl = session.Url;
-                OrderHeader? orderHeader = await _db.OrderHeader.FirstOrDefaultAsync(u => u.OrderHeaderId == stripeRequestDto.OrderHeader.OrderHeaderId);
-                if (orderHeader == null)
-                {
-                    _response.IsSuccess = false;
-                    _response.Message = "Order not found.";
-                    return _response;
-                }
                 orderHeader.StripeSessionId = session.Id;
                 await _db.SaveChangesAsync();
 
@@ -212,28 +246,51 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
-            return _response;
+            return Ok(_response);
         }
 
         [Authorize]
         [HttpPost("ValidateStripeSession/{orderHeaderId:int}")]
-        public async Task<ResponsesDto> ValidateStripeSession(int orderHeaderId)
+        public async Task<ActionResult<ResponsesDto>> ValidateStripeSession(int orderHeaderId)
         {
             try
             {
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                OrderHeader? orderHeader = await _db.OrderHeader.FirstOrDefaultAsync(u => u.OrderHeaderId == orderHeaderId);
+                if (orderHeader == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Order or Stripe session not found.";
+                    return Ok(_response);
+                }
+
+                if (!User.IsInRole(SD.RoleAdmin) &&
+                    !string.Equals(orderHeader.UserId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to access this order.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
                 if (string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Stripe secret key is not configured.";
-                    return _response;
+                    return Ok(_response);
                 }
 
-                OrderHeader? orderHeader = await _db.OrderHeader.FirstOrDefaultAsync(u => u.OrderHeaderId == orderHeaderId);
-                if (orderHeader == null || string.IsNullOrWhiteSpace(orderHeader.StripeSessionId))
+                if (string.IsNullOrWhiteSpace(orderHeader.StripeSessionId))
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Order or Stripe session not found.";
-                    return _response;
+                    return Ok(_response);
                 }
 
                 var service = new SessionService();
@@ -261,12 +318,12 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
-            return _response;
+            return Ok(_response);
         }
 
-        [Authorize]
+        [Authorize(Roles = SD.RoleAdmin)]
         [HttpPost("UpdateOrderStatus/{orderId:int}")]
-        public async Task<ResponsesDto> UpdateOrderStatus(int orderId, [FromBody] string newStatus)
+        public async Task<ActionResult<ResponsesDto>> UpdateOrderStatus(int orderId, [FromBody] string newStatus)
         {
             try
             {
@@ -305,7 +362,7 @@ namespace Mango.Service.OrderApi.Controllers
                 {
                     _response.IsSuccess = false;
                     _response.Message = "Order Not Found";
-                    return _response;
+                    return Ok(_response);
                 }
             }
             catch (Exception ex)
@@ -313,7 +370,7 @@ namespace Mango.Service.OrderApi.Controllers
                 _response.IsSuccess = false;
                 _response.Message = ex.Message;
             }
-            return _response;
+            return Ok(_response);
         }
     }
 }

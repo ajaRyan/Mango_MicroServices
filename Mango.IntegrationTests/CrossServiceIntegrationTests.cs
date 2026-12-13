@@ -317,6 +317,170 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         }
     }
 
+    [Fact]
+    public async Task Tahap1_Idor_Auth_EmptyCart_And_AdminOnlyStatus_Checks()
+    {
+        using var authClient = _cluster.AuthFactory.CreateClient();
+        using var gatewayClient = _cluster.GatewayFactory.CreateClient();
+        using var directCartClient = _cluster.CartFactory.CreateClient();
+
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var adminUser = await RegisterAndLoginAsync(authClient, $"admin-{suffix}@mango.local", "Admin T1", "Admin#1234", "ADMIN");
+        var customerA = await RegisterAndLoginAsync(authClient, $"custa-{suffix}@mango.local", "Customer A", "Cust#1234", "CUSTOMER");
+        var customerB = await RegisterAndLoginAsync(authClient, $"custb-{suffix}@mango.local", "Customer B", "Cust#1234", "CUSTOMER");
+
+        // 1. Direct calls to ShoppingCartApi (port 7003) without Bearer token must return 401
+        Assert.Equal(HttpStatusCode.Unauthorized, (await directCartClient.GetAsync($"/api/CartApi/cart/{customerA.UserId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await directCartClient.PostAsJsonAsync("/api/CartApi/CartUpsert", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await directCartClient.PostAsync("/api/CartApi/RemoveCart/1", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await directCartClient.PostAsJsonAsync("/api/CartApi/ApplyCoupon", new { })).StatusCode);
+
+        // Seed product & coupon as Admin
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminUser.Token);
+        var couponCode = $"T1SAVE{suffix[..4].ToUpperInvariant()}";
+        var couponResp = await gatewayClient.PostAsJsonAsync("/api/Coupon", new { couponCode, discountAmount = 5, minDiscount = 10 });
+        Assert.Equal(HttpStatusCode.OK, couponResp.StatusCode);
+
+        using var productForm = new MultipartFormDataContent
+        {
+            { new StringContent("Tikka"), "ProductName" },
+            { new StringContent("20"), "Price" },
+            { new StringContent("Grilled"), "Description" },
+            { new StringContent("Entree"), "CategoryName" }
+        };
+        var productResp = await gatewayClient.PostAsync("/api/product", productForm);
+        Assert.Equal(HttpStatusCode.OK, productResp.StatusCode);
+        int productId = JsonDocument.Parse(await productResp.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("productId").GetInt32();
+
+        // 2. Empty cart returns isSuccess=true with initialized CartHeader and empty CartDetails
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerA.Token);
+        var emptyCartResp = await gatewayClient.GetAsync($"/api/cart/{customerA.UserId}");
+        Assert.Equal(HttpStatusCode.OK, emptyCartResp.StatusCode);
+        using (var emptyDoc = JsonDocument.Parse(await emptyCartResp.Content.ReadAsStringAsync()))
+        {
+            Assert.True(emptyDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+            var result = emptyDoc.RootElement.GetProperty("result");
+            Assert.Equal(customerA.UserId, result.GetProperty("cartHeader").GetProperty("userId").GetString());
+            Assert.Equal(JsonValueKind.Array, result.GetProperty("cartDetails").ValueKind);
+            Assert.Equal(0, result.GetProperty("cartDetails").GetArrayLength());
+        }
+
+        // 3. Customer A normal flow: add item, apply coupon, view cart, create order
+        var upsertA = await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customerA.UserId },
+            cartDetails = new[] { new { productId, count = 2 } }
+        });
+        Assert.Equal(HttpStatusCode.OK, upsertA.StatusCode);
+
+        var applyCouponA = await gatewayClient.PostAsJsonAsync("/api/Cart/ApplyCoupon", new
+        {
+            cartHeader = new { userId = customerA.UserId, couponCode }
+        });
+        Assert.Equal(HttpStatusCode.OK, applyCouponA.StatusCode);
+
+        var cartAResp = await gatewayClient.GetAsync($"/api/cart/{customerA.UserId}");
+        Assert.Equal(HttpStatusCode.OK, cartAResp.StatusCode);
+        int cartADetailsId;
+        int cartAHeaderId;
+        using (var cartADoc = JsonDocument.Parse(await cartAResp.Content.ReadAsStringAsync()))
+        {
+            var res = cartADoc.RootElement.GetProperty("result");
+            cartAHeaderId = res.GetProperty("cartHeader").GetProperty("cartHeaderId").GetInt32();
+            cartADetailsId = res.GetProperty("cartDetails")[0].GetProperty("cartDetailsId").GetInt32();
+            Assert.Equal(35, res.GetProperty("cartHeader").GetProperty("cartTotal").GetDouble());
+        }
+
+        var createOrderA = await gatewayClient.PostAsJsonAsync("/api/order/CreateOrder", new
+        {
+            cartHeader = new { userId = customerA.UserId, couponCode, discount = 5, cartTotal = 35, name = "Cust A", phone = "0811", email = $"custa-{suffix}@mango.local" },
+            cartDetails = new[]
+            {
+                new
+                {
+                    cartDetailsId = cartADetailsId,
+                    productId,
+                    count = 2,
+                    product = new { productId, productName = "Tikka", price = 20.0, description = "Grilled", categoryName = "Entree", imageUrl = "" }
+                }
+            }
+        });
+        Assert.Equal(HttpStatusCode.OK, createOrderA.StatusCode);
+        int orderAId = JsonDocument.Parse(await createOrderA.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("orderHeaderId").GetInt32();
+
+        // 4. Customer B attempts IDOR against Customer A's cart and order -> all rejected with 403
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerB.Token);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.GetAsync($"/api/cart/{customerA.UserId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customerA.UserId, cartHeaderId = cartAHeaderId },
+            cartDetails = new[] { new { cartDetailsId = cartADetailsId, productId, count = 1 } }
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.PostAsJsonAsync("/api/Cart/ApplyCoupon", new
+        {
+            cartHeader = new { userId = customerA.UserId, couponCode }
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.PostAsJsonAsync("/api/Cart/RemoveCoupon", new
+        {
+            cartHeader = new { userId = customerA.UserId }
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.PostAsync($"/api/Cart/RemoveCart/{cartADetailsId}", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.PostAsJsonAsync("/api/order/CreateOrder", new
+        {
+            cartHeader = new { userId = customerA.UserId, cartTotal = 35, name = "Spoof", phone = "000", email = "spoof@mango.local" },
+            cartDetails = new[]
+            {
+                new { productId, count = 1, product = new { productId, productName = "Tikka", price = 20.0, description = "x", categoryName = "x", imageUrl = "" } }
+            }
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.PostAsJsonAsync("/api/order/CreateStripeSession", new
+        {
+            approvedUrl = "http://localhost/ok",
+            cancelUrl = "http://localhost/cancel",
+            orderHeader = new { orderHeaderId = orderAId, userId = customerB.UserId, orderDetails = Array.Empty<object>() }
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.PostAsync($"/api/order/ValidateStripeSession/{orderAId}", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.GetAsync($"/api/order/GetOrders/{customerA.UserId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.GetAsync($"/api/order/GetOrder/{orderAId}")).StatusCode);
+
+        // 5. Spoofed CartHeaderId / CartDetailsId by Customer B must not touch Customer A's cart
+        var spoofIdsResp = await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { cartHeaderId = cartAHeaderId },
+            cartDetails = new[] { new { cartDetailsId = cartADetailsId, cartHeaderId = cartAHeaderId, productId, count = 1 } }
+        });
+        Assert.Equal(HttpStatusCode.OK, spoofIdsResp.StatusCode);
+        using (var spoofDoc = JsonDocument.Parse(await spoofIdsResp.Content.ReadAsStringAsync()))
+        {
+            var res = spoofDoc.RootElement.GetProperty("result");
+            Assert.NotEqual(cartAHeaderId, res.GetProperty("cartHeader").GetProperty("cartHeaderId").GetInt32());
+            Assert.NotEqual(cartADetailsId, res.GetProperty("cartDetails")[0].GetProperty("cartDetailsId").GetInt32());
+        }
+
+        // 6. Customer trying to update order status must return 403
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.PostAsJsonAsync($"/api/order/UpdateOrderStatus/{orderAId}", "CANCELLED")).StatusCode);
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customerA.Token);
+        Assert.Equal(HttpStatusCode.Forbidden, (await gatewayClient.PostAsJsonAsync($"/api/order/UpdateOrderStatus/{orderAId}", "COMPLETED")).StatusCode);
+
+        // 7. Customer A's cart is intact and Customer A can remove own item
+        var removeOwnResp = await gatewayClient.PostAsync($"/api/Cart/RemoveCart/{cartADetailsId}", null);
+        Assert.Equal(HttpStatusCode.OK, removeOwnResp.StatusCode);
+
+        // 8. Admin can update order status
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminUser.Token);
+        var adminStatusResp = await gatewayClient.PostAsJsonAsync($"/api/order/UpdateOrderStatus/{orderAId}", "INPROCESS");
+        Assert.Equal(HttpStatusCode.OK, adminStatusResp.StatusCode);
+        using (var statusDoc = JsonDocument.Parse(await adminStatusResp.Content.ReadAsStringAsync()))
+        {
+            Assert.True(statusDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+            Assert.Equal("INPROCESS", statusDoc.RootElement.GetProperty("result").GetProperty("status").GetString());
+        }
+    }
+
     private static async Task<(string UserId, string Token)> RegisterAndLoginAsync(
         HttpClient authClient, string email, string name, string password, string role)
     {
