@@ -1,0 +1,155 @@
+@{
+    ViewData["Title"] = "About Creator";
+}
+
+<div class="creator-page">
+    <!-- Hero -->
+    <section class="creator-hero" aria-label="Creator profile">
+        <div class="creator-avatar" aria-label="Defrian Aidi Ansyah">
+            <i class="bi bi-person-fill" style="font-size: 3.25rem;" aria-hidden="true"></i>
+        </div>
+        <div class="creator-hero-content">
+            <h1 class="display-heading" style="font-size: clamp(1.75rem, 3.5vw, 2.75rem); margin-bottom: 0.45rem;">
+                Defrian Aidi Ansyah
+            </h1>
+            <p class="text-secondary mb-0" style="font-size: 1.0625rem;">
+                Junior Software Developer · Batam, Indonesia
+            </p>
+            <div class="creator-hero-actions">
+                <a class="btn btn-primary" href="https://github.com/defrianaidi" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-github" aria-hidden="true"></i>
+                    <span>GitHub</span>
+                </a>
+                <a class="btn btn-outline" href="mailto:defrian.aidi@example.com">
+                    <i class="bi bi-envelope" aria-hidden="true"></i>
+                    <span>Email</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tentang Saya & Tentang Proyek Ini -->
+    <section class="creator-two-col" aria-label="Tentang Saya dan Proyek">
+        <article class="shop-card">
+            <div class="shop-card-header">
+                <h2 class="section-heading" style="font-size: 1.25rem;">Tentang Saya</h2>
+                <i class="bi bi-person-badge text-secondary" style="font-size: 1.25rem;" aria-hidden="true"></i>
+            </div>
+            <div class="shop-card-body">
+                <p class="text-secondary mb-0">
+                    Saya siswa SMK Negeri 1 Batam jurusan Teknik Komputer dan Jaringan yang fokus pada pengembangan software. Saya senang membangun aplikasi bisnis, mulai dari API sampai antarmuka yang dipakai pengguna.
+                </p>
+            </div>
+        </article>
+
+        <article class="shop-card">
+            <div class="shop-card-header">
+                <h2 class="section-heading" style="font-size: 1.25rem;">Tentang Proyek Ini</h2>
+                <span class="creator-logo-badge">
+                    <img src="~/Image/mango.png" alt="Mango Logo" asp-append-version="true" />
+                </span>
+            </div>
+            <div class="shop-card-body">
+                <p class="text-secondary mb-0">
+                    Mango adalah proyek e-commerce latihan LKS berbasis ASP.NET Core (.NET 10). Di dalamnya ada layanan Auth, Product, Coupon, Cart, dan Order yang dihubungkan lewat API Gateway (Ocelot), dengan database terpisah per service.
+                </p>
+            </div>
+        </article>
+    </section>
+
+    <!-- Pengalaman -->
+    <section aria-labelledby="experienceHeading">
+        <h2 id="experienceHeading" class="creator-section-title">Pengalaman</h2>
+        <div class="shop-card">
+            <div class="shop-card-body creator-timeline-item">
+                <div class="creator-icon-box" aria-hidden="true">
+                    <img src="~/Image/logo-light.png" alt="Mango Logo" asp-append-version="true" />
+                </div>
+                <div>
+                    <div style="font-weight: 700; font-size: 1.0625rem;">Programmer Intern, Skynet</div>
+                    <div class="text-secondary" style="font-size: 0.9375rem;">Agustus 2026 - Desember 2026</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Prestasi -->
+    <section aria-labelledby="achievementsHeading">
+        <h2 id="achievementsHeading" class="creator-section-title">Prestasi</h2>
+        <div class="creator-two-col">
+            <article class="shop-card">
+                <div class="shop-card-body creator-timeline-item">
+                    <div class="creator-icon-box creator-icon-box--medal" aria-hidden="true">
+                        <i class="bi bi-award-fill"></i>
+                    </div>
+                    <div style="font-weight: 600;">
+                        Juara 1 LKS Provinsi, IT Software Solutions for Business (2026)
+                    </div>
+                </div>
+            </article>
+
+            <article class="shop-card">
+                <div class="shop-card-body creator-timeline-item">
+                    <div class="creator-icon-box creator-icon-box--medal" aria-hidden="true">
+                        <i class="bi bi-award-fill"></i>
+                    </div>
+                    <div style="font-weight: 600;">
+                        Medallion for Excellence, LKS Nasional, IT Software Solutions for Business (2026)
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- Keahlian -->
+    <section aria-labelledby="skillsHeading">
+        <h2 id="skillsHeading" class="creator-section-title">Keahlian</h2>
+        <div class="creator-skills-wrap">
+            <span class="creator-skill-chip">
+                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/csharp/csharp-original.svg" width="24" height="24" alt="C#" loading="lazy" />
+                <span>C#</span>
+            </span>
+            <span class="creator-skill-chip">
+                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/dotnetcore/dotnetcore-original.svg" width="24" height="24" alt="ASP.NET Core" loading="lazy" />
+                <span>ASP.NET Core</span>
+            </span>
+            <span class="creator-skill-chip">
+                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/microsoftsqlserver/microsoftsqlserver-original.svg" width="24" height="24" alt="SQL Server" loading="lazy" />
+                <span>SQL Server</span>
+            </span>
+            <span class="creator-skill-chip">
+                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/dot-net/dot-net-original.svg" width="24" height="24" alt="WinForms" loading="lazy" />
+                <span>WinForms</span>
+            </span>
+            <span class="creator-skill-chip">
+                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/kotlin/kotlin-original.svg" width="24" height="24" alt="Kotlin" loading="lazy" />
+                <span>Kotlin</span>
+            </span>
+            <span class="creator-skill-chip">
+                <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/jetpackcompose/jetpackcompose-original.svg" width="24" height="24" alt="Jetpack Compose" loading="lazy" />
+                <span>Jetpack Compose</span>
+            </span>
+        </div>
+    </section>
+
+    <!-- Kontak -->
+    <section class="creator-contact-card" aria-labelledby="contactHeading">
+        <div>
+            <h2 id="contactHeading" class="section-heading" style="font-size: 1.35rem; margin-bottom: 0.35rem;">Kontak</h2>
+            <p class="text-secondary mb-0">
+                Tertarik bekerja sama? Hubungi saya lewat email atau lihat kode saya di GitHub.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+            <a class="btn btn-primary" href="mailto:defrian.aidi@example.com">
+                <i class="bi bi-envelope" aria-hidden="true"></i>
+                <span>Email</span>
+            </a>
+            <a class="btn btn-outline" href="https://github.com/defrianaidi" target="_blank" rel="noopener noreferrer">
+                <i class="bi bi-github" aria-hidden="true"></i>
+                <span>GitHub</span>
+            </a>
+        </div>
+    </section>
+</div>
+
