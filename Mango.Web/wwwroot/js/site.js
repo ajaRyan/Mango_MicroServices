@@ -1,4 +1,4 @@
-﻿// Mango.Web lightweight UI interactions: promo bar, mobile drawer, dropdown menus, and quantity steppers
+﻿// Mango.Web lightweight UI interactions: promo bar, mobile floating nav, dropdown menus, and quantity steppers
 document.addEventListener('DOMContentLoaded', () => {
     // Dismissible promo bar
     const promoBar = document.getElementById('promoBar');
@@ -13,56 +13,72 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Mobile navbar drawer toggle
-    document.querySelectorAll('[data-nav-drawer-toggle]').forEach((btn) => {
-        const targetId = btn.getAttribute('data-nav-drawer-toggle');
-        const drawer = targetId ? document.getElementById(targetId) : null;
-        const backdrop = targetId ? document.getElementById(`${targetId}Backdrop`) : null;
-        if (!drawer) return;
+    // Mobile floating navbar & sheets
+    const floatingNav = document.getElementById('mobileFloatingNav');
+    const sheetBackdrop = document.getElementById('mobileSheetBackdrop');
+    if (floatingNav) {
+        const defaultIdx = floatingNav.getAttribute('data-default-idx') || '0';
+        const navItems = floatingNav.querySelectorAll('.mobile-floating-item');
+        const sheetButtons = floatingNav.querySelectorAll('[data-floating-sheet]');
+        const sheets = document.querySelectorAll('.mobile-floating-sheet');
 
-        const openDrawer = () => {
-            drawer.classList.add('open');
-            drawer.setAttribute('aria-hidden', 'false');
-            btn.setAttribute('aria-expanded', 'true');
-            if (backdrop) {
-                backdrop.hidden = false;
-                backdrop.classList.add('open');
-            }
+        const setActiveIndex = (idx) => {
+            floatingNav.style.setProperty('--active-idx', idx);
+            navItems.forEach((item) => {
+                item.classList.toggle('is-active', item.getAttribute('data-nav-idx') === String(idx));
+            });
         };
 
-        const closeDrawer = () => {
-            drawer.classList.remove('open');
-            drawer.setAttribute('aria-hidden', 'true');
-            btn.setAttribute('aria-expanded', 'false');
-            if (backdrop) {
-                backdrop.classList.remove('open');
-                backdrop.hidden = true;
+        const closeAllSheets = () => {
+            sheets.forEach((sheet) => {
+                sheet.hidden = true;
+            });
+            sheetButtons.forEach((btn) => {
+                btn.setAttribute('aria-expanded', 'false');
+            });
+            if (sheetBackdrop) {
+                sheetBackdrop.hidden = true;
             }
+            setActiveIndex(defaultIdx);
         };
 
-        btn.addEventListener('click', () => {
-            if (drawer.classList.contains('open')) {
-                closeDrawer();
-            } else {
-                openDrawer();
-            }
+        sheetButtons.forEach((btn) => {
+            const targetId = btn.getAttribute('data-floating-sheet');
+            const targetSheet = targetId ? document.getElementById(targetId) : null;
+            if (!targetSheet) return;
+
+            btn.addEventListener('click', () => {
+                const isAlreadyOpen = !targetSheet.hidden;
+                closeAllSheets();
+                if (!isAlreadyOpen) {
+                    targetSheet.hidden = false;
+                    if (sheetBackdrop) {
+                        sheetBackdrop.hidden = false;
+                    }
+                    btn.setAttribute('aria-expanded', 'true');
+                    setActiveIndex(btn.getAttribute('data-nav-idx') || defaultIdx);
+
+                    const searchInput = targetSheet.querySelector('input[type="search"]');
+                    if (searchInput) {
+                        searchInput.focus();
+                    }
+                }
+            });
         });
 
-        drawer.querySelectorAll('[data-nav-drawer-close]').forEach((closeBtn) => {
-            closeBtn.addEventListener('click', closeDrawer);
-        });
-
-        if (backdrop) {
-            backdrop.addEventListener('click', closeDrawer);
+        if (sheetBackdrop) {
+            sheetBackdrop.addEventListener('click', closeAllSheets);
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && drawer.classList.contains('open')) {
-                closeDrawer();
-                btn.focus();
+            if (e.key === 'Escape') {
+                const anyOpen = Array.from(sheets).some((sheet) => !sheet.hidden);
+                if (anyOpen) {
+                    closeAllSheets();
+                }
             }
         });
-    });
+    }
 
     // Dropdown .nav-dropdown-menu toggle
     const closeAllMenus = (except) => {

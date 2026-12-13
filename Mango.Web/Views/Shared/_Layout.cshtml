@@ -32,14 +32,6 @@
 	<header class="site-header">
 		<div class="shop-container navbar-inner">
 			<div class="d-flex align-items-center gap-2">
-				<button class="btn btn-icon btn-ghost mobile-menu-btn"
-						type="button"
-						data-nav-drawer-toggle="mainNavDrawer"
-						aria-controls="mainNavDrawer"
-						aria-expanded="false"
-						aria-label="Open navigation menu">
-					<i class="bi bi-list" style="font-size: 1.35rem;" aria-hidden="true"></i>
-				</button>
 				<a class="brand-logo" asp-area="" asp-controller="Home" asp-action="Index">
 					<i class="bi bi-bag-heart-fill" aria-hidden="true"></i>
 					<span>MANGO</span>
@@ -98,92 +90,166 @@
 					<i class="bi bi-cart3" style="font-size: 1.2rem;" aria-hidden="true"></i>
 				</a>
 
-				@if (!User.Identity.IsAuthenticated)
-				{
-					<a class="btn btn-sm btn-outline" asp-controller="Auth" asp-action="Login">Login</a>
-					<a class="btn btn-sm btn-primary" asp-controller="Auth" asp-action="Register">Sign Up</a>
-				}
-				else
-				{
-					<span class="nav-user-pill">
-						<i class="bi bi-person-circle" aria-hidden="true"></i>
-						<span>@User.Identity.Name</span>
-					</span>
-					<a class="btn btn-sm btn-danger-outline" asp-controller="Auth" asp-action="Logout">Logout</a>
-				}
+				<div class="nav-auth-actions">
+					@if (!User.Identity.IsAuthenticated)
+					{
+						<a class="btn btn-sm btn-outline" asp-controller="Auth" asp-action="Login">Login</a>
+						<a class="btn btn-sm btn-primary" asp-controller="Auth" asp-action="Register">Sign Up</a>
+					}
+					else
+					{
+						<span class="nav-user-pill">
+							<i class="bi bi-person-circle" aria-hidden="true"></i>
+							<span>@User.Identity.Name</span>
+						</span>
+						<a class="btn btn-sm btn-danger-outline" asp-controller="Auth" asp-action="Logout">Logout</a>
+					}
+				</div>
 			</div>
 		</div>
 	</header>
 
-	<div class="mobile-drawer-backdrop" id="mainNavDrawerBackdrop" hidden></div>
-	<aside id="mainNavDrawer" class="mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
-		<div class="mobile-drawer-header">
-			<span class="brand-logo" style="font-size: 1.25rem;">MANGO</span>
-			<button type="button" class="btn btn-icon btn-ghost" data-nav-drawer-close="mainNavDrawer" aria-label="Close navigation menu">
-				<i class="bi bi-x-lg" aria-hidden="true"></i>
-			</button>
-		</div>
-		<div class="mobile-drawer-body">
-			<form asp-controller="Home" asp-action="Index" method="get" role="search" class="mb-2">
-				<div style="position: relative;">
-					<i class="bi bi-search nav-search-icon" aria-hidden="true"></i>
-					<input type="search"
-						   name="q"
-						   class="nav-search-input"
-						   placeholder="Search for products..."
-						   aria-label="Search for products" />
-				</div>
-			</form>
+	@{
+		var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+		var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+		int mobileActiveIdx = 0;
+		if (currentController.Equals("Order", StringComparison.OrdinalIgnoreCase))
+		{
+			mobileActiveIdx = 2;
+		}
+		else if (currentController.Equals("Cart", StringComparison.OrdinalIgnoreCase))
+		{
+			mobileActiveIdx = 3;
+		}
+		else if (currentController.Equals("Auth", StringComparison.OrdinalIgnoreCase)
+			|| currentController.Equals("Coupon", StringComparison.OrdinalIgnoreCase)
+			|| currentController.Equals("Product", StringComparison.OrdinalIgnoreCase)
+			|| (currentController.Equals("Home", StringComparison.OrdinalIgnoreCase)
+				&& currentAction.Equals("Privacy", StringComparison.OrdinalIgnoreCase)))
+		{
+			mobileActiveIdx = 4;
+		}
+		else if (!string.IsNullOrEmpty(Context.Request.Query["q"]))
+		{
+			mobileActiveIdx = 1;
+		}
+	}
 
-			<a class="nav-link-item" asp-area="" asp-controller="Home" asp-action="Index">
-				<i class="bi bi-shop" aria-hidden="true"></i>
-				<span>Shop</span>
-			</a>
-			<a class="nav-link-item" asp-area="" asp-controller="Cart" asp-action="CartIndex">
-				<i class="bi bi-cart3" aria-hidden="true"></i>
-				<span>Shopping Cart</span>
-			</a>
-			<a class="nav-link-item" asp-area="" asp-controller="Order" asp-action="OrderIndex">
-				<i class="bi bi-receipt" aria-hidden="true"></i>
-				<span>Manage Order</span>
-			</a>
-			@if (User.IsInRole(SD.RoleAdmin))
-			{
-				<div class="mt-2" style="padding-top: 0.75rem; border-top: 1px solid var(--border-subtle);">
-					<div class="text-muted" style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; padding: 0.25rem 0.875rem;">
-						Content Management
-					</div>
-					<a class="nav-link-item" asp-controller="Coupon" asp-action="CouponIndex">
-						<i class="bi bi-ticket-perforated" aria-hidden="true"></i>
-						<span>Coupons</span>
-					</a>
-					<a class="nav-link-item" asp-controller="Product" asp-action="ProductIndex">
-						<i class="bi bi-box-seam" aria-hidden="true"></i>
-						<span>Products</span>
-					</a>
-				</div>
-			}
+	<div class="mobile-sheet-backdrop" id="mobileSheetBackdrop" hidden></div>
+
+	<div class="mobile-floating-sheet" id="mobileSearchSheet" role="dialog" aria-label="Search products" hidden>
+		<form asp-controller="Home" asp-action="Index" method="get" role="search" class="mobile-sheet-search-form">
+			<i class="bi bi-search nav-search-icon" aria-hidden="true"></i>
+			<input type="search"
+				   name="q"
+				   value="@Context.Request.Query["q"]"
+				   class="nav-search-input"
+				   placeholder="Search for products..."
+				   aria-label="Search for products" />
+			<button type="submit" class="btn btn-sm btn-primary">Search</button>
+		</form>
+	</div>
+
+	<div class="mobile-floating-sheet" id="mobileAccountSheet" role="dialog" aria-label="Account and options" hidden>
+		@if (User.Identity.IsAuthenticated)
+		{
+			<div class="mobile-sheet-user">
+				<i class="bi bi-person-circle" aria-hidden="true"></i>
+				<span>Signed in as <strong>@User.Identity.Name</strong></span>
+			</div>
+		}
+
+		@if (User.IsInRole(SD.RoleAdmin))
+		{
+			<div class="mobile-sheet-section">
+				<div class="mobile-sheet-label">Content Management</div>
+				<a class="nav-link-item" asp-controller="Coupon" asp-action="CouponIndex">
+					<i class="bi bi-ticket-perforated" aria-hidden="true"></i>
+					<span>Coupons</span>
+				</a>
+				<a class="nav-link-item" asp-controller="Product" asp-action="ProductIndex">
+					<i class="bi bi-box-seam" aria-hidden="true"></i>
+					<span>Products</span>
+				</a>
+			</div>
+		}
+
+		<div class="mobile-sheet-section">
 			<a class="nav-link-item" asp-area="" asp-controller="Home" asp-action="Privacy">
 				<i class="bi bi-shield-check" aria-hidden="true"></i>
 				<span>Privacy</span>
 			</a>
+		</div>
 
-			<div class="mt-4 d-flex flex-column gap-2" style="padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
-				@if (!User.Identity.IsAuthenticated)
-				{
-					<a class="btn btn-outline w-100" asp-controller="Auth" asp-action="Login">Login</a>
-					<a class="btn btn-primary w-100" asp-controller="Auth" asp-action="Register">Sign Up</a>
-				}
-				else
-				{
-					<div class="text-secondary" style="font-size: 0.875rem; padding-inline: 0.5rem;">
-						Signed in as <strong>@User.Identity.Name</strong>
-					</div>
-					<a class="btn btn-danger-outline w-100" asp-controller="Auth" asp-action="Logout">Logout</a>
-				}
+		<div class="mobile-sheet-actions">
+			@if (!User.Identity.IsAuthenticated)
+			{
+				<a class="btn btn-outline w-100" asp-controller="Auth" asp-action="Login">Login</a>
+				<a class="btn btn-primary w-100" asp-controller="Auth" asp-action="Register">Sign Up</a>
+			}
+			else
+			{
+				<a class="btn btn-danger-outline w-100" asp-controller="Auth" asp-action="Logout">Logout</a>
+			}
+		</div>
+	</div>
+
+	<nav class="mobile-floating-nav" id="mobileFloatingNav" aria-label="Mobile navigation" style="--active-idx: @mobileActiveIdx;" data-default-idx="@mobileActiveIdx">
+		<div class="mobile-floating-bar">
+			<div class="mobile-floating-bg" aria-hidden="true">
+				<div class="mobile-floating-wing mobile-floating-wing-left"></div>
+				<svg class="mobile-floating-notch" viewBox="0 0 88 68" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+					<path d="M0 0C14 0 18 32 44 32C70 32 74 0 88 0V68H0V0Z" fill="currentColor" />
+				</svg>
+				<div class="mobile-floating-wing mobile-floating-wing-right"></div>
+			</div>
+			<div class="mobile-floating-orb" aria-hidden="true"></div>
+			<div class="mobile-floating-items">
+				<a class="mobile-floating-item @(mobileActiveIdx == 0 ? "is-active" : "")"
+				   asp-area=""
+				   asp-controller="Home"
+				   asp-action="Index"
+				   data-nav-idx="0">
+					<span class="mobile-floating-icon"><i class="bi bi-shop" aria-hidden="true"></i></span>
+					<span class="mobile-floating-label">Shop</span>
+				</a>
+				<button type="button"
+						class="mobile-floating-item @(mobileActiveIdx == 1 ? "is-active" : "")"
+						data-nav-idx="1"
+						data-floating-sheet="mobileSearchSheet"
+						aria-controls="mobileSearchSheet"
+						aria-expanded="false">
+					<span class="mobile-floating-icon"><i class="bi bi-search" aria-hidden="true"></i></span>
+					<span class="mobile-floating-label">Search</span>
+				</button>
+				<a class="mobile-floating-item @(mobileActiveIdx == 2 ? "is-active" : "")"
+				   asp-area=""
+				   asp-controller="Order"
+				   asp-action="OrderIndex"
+				   data-nav-idx="2">
+					<span class="mobile-floating-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+					<span class="mobile-floating-label">Orders</span>
+				</a>
+				<a class="mobile-floating-item @(mobileActiveIdx == 3 ? "is-active" : "")"
+				   asp-area=""
+				   asp-controller="Cart"
+				   asp-action="CartIndex"
+				   data-nav-idx="3">
+					<span class="mobile-floating-icon"><i class="bi bi-cart3" aria-hidden="true"></i></span>
+					<span class="mobile-floating-label">Cart</span>
+				</a>
+				<button type="button"
+						class="mobile-floating-item @(mobileActiveIdx == 4 ? "is-active" : "")"
+						data-nav-idx="4"
+						data-floating-sheet="mobileAccountSheet"
+						aria-controls="mobileAccountSheet"
+						aria-expanded="false">
+					<span class="mobile-floating-icon"><i class="bi bi-person" aria-hidden="true"></i></span>
+					<span class="mobile-floating-label">Account</span>
+				</button>
 			</div>
 		</div>
-	</aside>
+	</nav>
 
 	<main role="main" class="app-main">
 		<div class="shop-container">
