@@ -1,7 +1,13 @@
 ﻿@model int
-<div class="text-center">
-	<h1 class="text-info p-4">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec id lobortis arcu. </h1>
-	<p class="pb-3">Praesent justo lacus, hendrerit vel nulla vitae, consectetur semper nulla. </p>
-	<h4 class="text-warning pb-3">Order ID-@Model</h4>
-	<img src="/Image/order.png" width="80%" />
+@{
+	ViewData["Title"] = "Order Confirmation";
+}
+
+<div class="card p-6 text-center mx-auto" style="max-width: 48rem;">
+	<h1 class="h2 fg-info mb-3">Thank you for your order!</h1>
+	<p class="fg-2 mb-4">We have received your order and will begin processing it shortly.</p>
+	<div class="mb-5">
+		<span class="badge badge-subtle theme-warning badge-lg">Order ID - @Model</span>
+	</div>
+	<img src="/Image/order.png" alt="Order Confirmation" class="img-fluid rounded mx-auto" style="max-width: 80%;" />
 </div>

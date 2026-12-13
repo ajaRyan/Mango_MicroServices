@@ -1,108 +1,112 @@
 ﻿@using Mango.Service.ShoppingCartApi.Models.Dto
 @using System.Globalization
 @model ShoppingCartDto
+@{
+	ViewData["Title"] = "Shopping Cart";
+}
+
 @if (Model.CartHeader != null && Model.CartDetails?.Count() > 0)
 {
 	<form method="post">
-		<br />
-		<div class="">
-			<input type="hidden" asp-for="CartHeader.UserId" />
-			<input type="hidden" asp-for="CartHeader.CartHeaderId" />
-			<div class="card border mt-4 container">
-				<div class="card-header bg-dark text-light ml-0 row ">
-					<div class="col-6">
-						<h3 class="text-success"><i class="bi bi-cart"></i> &nbsp; Shopping Cart</h3>
-					</div>
-					<div class="col-6 text-end">
-						<a asp-controller="Home" asp-action="Index" class="btn btn-outline-warning mt-2 btn-sm">Continue Shopping</a>
+		<input type="hidden" asp-for="CartHeader.UserId" />
+		<input type="hidden" asp-for="CartHeader.CartHeaderId" />
+		<div class="card overflow-hidden">
+			<div class="card-header theme-inverse py-4 px-5 d-flex flex-column md:flex-row justify-content-between align-items-md-center gap-3">
+				<h1 class="h3 mb-0 d-flex align-items-center gap-2">
+					<i class="bi bi-cart"></i>
+					<span>Shopping Cart</span>
+				</h1>
+				<a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline theme-warning">Continue Shopping</a>
+			</div>
+
+			<div class="card-body p-5 d-flex flex-column gap-4">
+				<div class="d-none lg:d-block fg-info fw-semibold text-sm pb-2 border-bottom">
+					<div class="row align-items-center">
+						<div class="lg:col-2"></div>
+						<div class="lg:col-5">Product Details</div>
+						<div class="lg:col-2">Price</div>
+						<div class="lg:col-2">Count</div>
+						<div class="lg:col-1 text-end">Remove</div>
 					</div>
 				</div>
-				<div class="card-body">
-					<div class=" d-none d-lg-block">
-						<div class="row text-info">
-							<div class="col-lg-2">
-							</div>
-							<div class="col-lg-5">
-								Product Details
-							</div>
-							<div class="col-lg-2">
-								Price
-							</div>
-							<div class="col-lg-2">
-								Count
-							</div>
-							<div class="col-lg-1">
-							</div>
+
+				@foreach (var cartObj in Model.CartDetails)
+				{
+					<div class="row align-items-center py-3 border-bottom g-3">
+						<div class="col-4 md:col-2 text-center">
+							<img src="@cartObj.Product.ImageUrl" alt="@cartObj.Product.ProductName" class="card-img img-fluid product-card-img" />
+						</div>
+						<div class="col-8 md:col-5">
+							<h5 class="h6 mb-1">@cartObj.Product.ProductName</h5>
+							<p class="text-xs fg-2 mb-0">@cartObj.Product.Description</p>
+						</div>
+						<div class="col-4 md:col-2 font-tabular-nums fw-semibold">
+							@cartObj.Product.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
+						</div>
+						<div class="col-4 md:col-2 font-tabular-nums">
+							<span class="badge badge-subtle theme-secondary">Qty: @cartObj.Count</span>
+						</div>
+						<div class="col-4 md:col-1 text-end">
+							<a asp-action="Remove" asp-route-CartId="@cartObj.CartDetailsId" class="btn btn-sm btn-solid theme-danger" aria-label="Remove @cartObj.Product.ProductName">
+								<i class="bi bi-trash-fill"></i>
+							</a>
 						</div>
 					</div>
-					<hr />
-					@foreach (var cartObj in Model.CartDetails)
-					{
-						<div class="row h-100">
-							<div class="col-4 col-md-2 text-center py-2">
-								<img src="@cartObj.Product.ImageUrl" class="rounded" width="100%" />
-							</div>
-							<div class="col-8 col-md-5">
-								<h5>@cartObj.Product.ProductName</h5>
-								<div style="font-size:11px;">@cartObj.Product.Description</div>
-							</div>
-							<div class="col-3 col-md-2 pt-md-4" style="font-size:11px;">
-								<span style="font-size:17px;">@cartObj.Product.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID")) </span>
-							</div>
-							<div class="col-3 col-md-2 pt-md-4" style="font-size:11px;">
-								<span style="font-size:17px;"> @cartObj.Count</span>
-							</div>
-							<div class="col-2 col-lg-1 p-0 pt-lg-4 text-center">
-								<a asp-action="Remove" asp-route-CartId="@cartObj.CartDetailsId" class="btn btn-sm btn-danger">
-									<i class="bi bi-trash-fill"></i>
-								</a>
-							</div>
-						</div>
-					}
-					<hr />
-					<div class="row">
-						@if (string.IsNullOrEmpty(Model.CartHeader.CouponCode))
-						{
-							<div class="col-6">
-								<span>Coupon:</span>
-								<input asp-for="@Model.CartHeader.CouponCode" />
-								<button asp-action="ApplyCoupon" type="submit" class="btn btn-sm btn-success"> Apply </button>
-							</div>
-						}
-						else
-						{
-							<div class="col-6">
-								<span>Coupon:</span>
-								<input disabled asp-for="@Model.CartHeader.CouponCode" />
-								<button asp-action="RemoveCoupon" type="submit" class="btn btn-sm btn-success"> Remove </button>
-							</div>
-						}
+				}
 
-						<div class="col-6 text-end">
-							<span class="text-danger" style="font-size:21px;">  Order Total : @Model.CartHeader.CartTotal.ToString("c", CultureInfo.GetCultureInfo("id-ID")) <br /></span>
-							@if (Model.CartHeader.Discount > 0)
+				<div class="row g-4 align-items-center pt-2">
+					<div class="col-12 lg:col-6">
+						<div class="form-field">
+							<label class="form-label text-sm">Coupon Code</label>
+							@if (string.IsNullOrEmpty(Model.CartHeader.CouponCode))
 							{
-								<span class="text-success"> Order Discount :  @Model.CartHeader.Discount.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
+								<div class="input-group input-group-sm" style="max-width: 22rem;">
+									<input asp-for="@Model.CartHeader.CouponCode" class="form-control" placeholder="Enter coupon..." />
+									<button asp-action="ApplyCoupon" type="submit" class="btn btn-sm btn-solid theme-success">Apply</button>
+								</div>
+							}
+							else
+							{
+								<div class="input-group input-group-sm" style="max-width: 22rem;">
+									<input disabled asp-for="@Model.CartHeader.CouponCode" class="form-control" />
+									<button asp-action="RemoveCoupon" type="submit" class="btn btn-sm btn-solid theme-danger">Remove</button>
+								</div>
 							}
 						</div>
 					</div>
-				</div>
-				<div class="card-footer row">
-					<div class="col-6 col-md-3 ">
-						<button type="submit" class="btn btn-outline-danger form-control">Email Cart</button>
+					<div class="col-12 lg:col-6 lg:text-end">
+						<div class="h4 fg-danger mb-1 font-tabular-nums">
+							Order Total : @Model.CartHeader.CartTotal.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
+						</div>
+						@if (Model.CartHeader.Discount > 0)
+						{
+							<div class="fg-success fw-semibold text-sm font-tabular-nums">
+								Order Discount : @Model.CartHeader.Discount.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
+							</div>
+						}
 					</div>
-					<div class="col-6 col-md-3 offset-md-6">
-						<a asp-action="CartCheckOut" class="btn btn-success form-control">Checkout </a>
+				</div>
+			</div>
+
+			<div class="card-footer p-4">
+				<div class="row g-3 justify-content-between">
+					<div class="col-12 md:col-4 lg:col-3">
+						<button type="submit" class="btn btn-outline theme-danger w-100">Email Cart</button>
+					</div>
+					<div class="col-12 md:col-4 lg:col-3">
+						<a asp-action="CartCheckOut" class="btn btn-solid theme-success w-100">Checkout</a>
 					</div>
 				</div>
 			</div>
 		</div>
 	</form>
 }
-
 else
 {
-	<div class="alert alert-info text-center mt-4">
-		<h4>Your shopping cart is empty. <a asp-controller="Home" asp-action="Index">Continue shopping</a></h4>
+	<div class="alert theme-info justify-content-center p-6 text-center">
+		<div>
+			<h4 class="h5 mb-2">Your shopping cart is empty.</h4>
+			<a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-solid theme-primary">Continue shopping</a>
+		</div>
 	</div>
 }
