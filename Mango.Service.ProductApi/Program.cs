@@ -1,5 +1,6 @@
 
 using Mango.Service.ProductApi.Data;
+using Mango.Service.ProductApi.Data.Seeding;
 using Mango.Service.ProductApi.Extention;
 using Mango.Service.ProductApi.Middleware;
 using Mango.Service.ProductApi.Utility;
@@ -88,7 +89,30 @@ app.MapControllers();
 
 ApplyMigrationsAndSeedData();
 
+if (args.Contains("--seed-products", StringComparer.OrdinalIgnoreCase))
+{
+    await RunDummyProductSeederAsync();
+    return;
+}
+
 app.Run();
+
+async Task RunDummyProductSeederAsync()
+{
+    using var scope = app.Services.CreateScope();
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<ProductDummySeeder>>();
+    var baseUrl = builder.Configuration["SeedSettings:ProductApiBaseUrl"] ?? "https://localhost:7000";
+
+    using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+    var fetcher = new DummyJsonProductFetcher(httpClient);
+    var imageStorage = new ProductImageStorage(httpClient, app.Environment.ContentRootPath, baseUrl);
+    var seeder = new ProductDummySeeder(dbContext, fetcher, imageStorage, logger);
+
+    var result = await seeder.SeedAsync();
+    Console.WriteLine(
+        $"Seed complete -> Fetched: {result.Fetched}, Inserted: {result.Inserted}, Skipped: {result.Skipped}, Total in DB: {result.TotalInDatabase}");
+}
 
 void ApplyMigrationsAndSeedData()
 {
