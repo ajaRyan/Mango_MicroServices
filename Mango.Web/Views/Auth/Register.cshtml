@@ -1,35 +1,44 @@
 ﻿@model RegistrationRequestDto
+@{
+	ViewData["Title"] = "Register";
+}
+
 <form method="post">
-	<div class="container border p-4">
-		<div class="row text-center">
-			<h1>Register</h1>
+	<div class="card mx-auto p-6" style="max-width: 32rem;">
+		<div class="text-center mb-5">
+			<h1 class="h2 mb-1">Register</h1>
+			<p class="fg-3 text-sm mb-0">Create a new Mango account</p>
 		</div>
-		<div class="row text-center">
-		</div>
-		<div class="row">
-			<div class="col-12 col-md-6 offset-3 pb-2">
+
+		<div class="d-flex flex-column gap-4">
+			<div class="form-field">
+				<label asp-for="Email" class="form-label">Email</label>
 				<input asp-for="Email" class="form-control" placeholder="Email..." />
-				<span asp-validation-for="Email" class="text-danger"></span>
+				<span asp-validation-for="Email" class="fg-danger text-sm"></span>
 			</div>
-			<div class="col-12 col-md-6 offset-3 pb-2">
+			<div class="form-field">
+				<label asp-for="Name" class="form-label">Name</label>
 				<input asp-for="Name" class="form-control" placeholder="Name..." />
-				<span asp-validation-for="Name" class="text-danger"></span>
+				<span asp-validation-for="Name" class="fg-danger text-sm"></span>
 			</div>
-			<div class="col-12 col-md-6 offset-3 pb-2">
+			<div class="form-field">
+				<label asp-for="PhoneNumber" class="form-label">Phone Number</label>
 				<input asp-for="PhoneNumber" class="form-control" placeholder="PhoneNumber..." />
-				<span asp-validation-for="PhoneNumber" class="text-danger"></span>
+				<span asp-validation-for="PhoneNumber" class="fg-danger text-sm"></span>
 			</div>
-			<div class="col-12 col-md-6 offset-3 pb-2">
-				<input asp-for="Password" class="form-control" placeholder="Password..." />
-				<span asp-validation-for="Password" class="text-danger"></span>
+			<div class="form-field">
+				<label asp-for="Password" class="form-label">Password</label>
+				<input asp-for="Password" type="password" class="form-control" placeholder="Password..." />
+				<span asp-validation-for="Password" class="fg-danger text-sm"></span>
 			</div>
-			<div class="col-12 col-md-6 offset-3 pb-2">
-				<select class="form-select" asp-for="Role" asp-items="ViewBag.ListRole">
+			<div class="form-field">
+				<label asp-for="Role" class="form-label">Role</label>
+				<select class="form-control" asp-for="Role" asp-items="ViewBag.ListRole">
 					<option value="">-- Select Role --</option>
 				</select>
 			</div>
-			<div class="col-12 col-md-6 offset-3 pb-2">
-				<button type="submit" value="submit" class="form-control btn btn-success">Register</button>
+			<div class="pt-2">
+				<button type="submit" value="submit" class="btn btn-solid theme-primary w-100">Register</button>
 			</div>
 		</div>
 	</div>
