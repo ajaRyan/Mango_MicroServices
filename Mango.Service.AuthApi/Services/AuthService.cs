@@ -71,8 +71,9 @@ namespace Mango.Service.AuthApi.Services
 
         public async Task<LoginResponseDto> Login(LoginRequestDto loginRequestDto)
         {
-            //Check Jika ada User dengan Username dan email yang sama
-            var IsValidUser = _dbContext.Users.FirstOrDefault(u => u.UserName.ToLower() == loginRequestDto.Username.ToLower());
+            //Check Jika ada User dengan Username atau email yang cocok
+            var usernameInput = loginRequestDto.Username.ToLower();
+            var IsValidUser = _dbContext.Users.FirstOrDefault(u => u.UserName.ToLower() == usernameInput || (u.Email != null && u.Email.ToLower() == usernameInput));
             //Jika Tidak ada maka buat Response Login baru dengan user Null dan Tanpa Token
             if(IsValidUser == null)
             {

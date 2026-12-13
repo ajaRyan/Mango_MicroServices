@@ -136,3 +136,4 @@ public sealed partial class ProductImageStorage
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex NonAlphanumericRegex();
 }
+

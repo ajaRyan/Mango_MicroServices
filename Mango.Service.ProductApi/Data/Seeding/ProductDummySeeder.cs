@@ -105,3 +105,4 @@ public sealed class ProductDummySeeder
         return $"{title} - {categoryName} product available in our catalog.";
     }
 }
+

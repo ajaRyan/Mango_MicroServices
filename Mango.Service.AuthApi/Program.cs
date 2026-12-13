@@ -89,6 +89,100 @@ void applyMigrations()
     {
         dbContext.Database.Migrate();
     }
+
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    SeedData(roleManager, userManager).GetAwaiter().GetResult();
+}
+
+async Task SeedData(RoleManager<IdentityRole> roleManager, UserManager<ApplicationUser> userManager)
+{
+    string[] roles = new[] { "ADMIN", "CUSTOMER" };
+    foreach (var role in roles)
+    {
+        if (!await roleManager.RoleExistsAsync(role))
+        {
+            await roleManager.CreateAsync(new IdentityRole(role));
+        }
+    }
+
+    // 1. Super Admin Account
+    var adminEmail = "admin@mango.com";
+    var adminUser = await userManager.FindByEmailAsync(adminEmail);
+    if (adminUser == null)
+    {
+        adminUser = new ApplicationUser
+        {
+            UserName = adminEmail,
+            Email = adminEmail,
+            NormalizedEmail = adminEmail.ToUpper(),
+            NormalizedUserName = adminEmail.ToUpper(),
+            Name = "Super Admin",
+            PhoneNumber = "081234567890",
+            EmailConfirmed = true
+        };
+        var createResult = await userManager.CreateAsync(adminUser, "Admin123*");
+        if (createResult.Succeeded)
+        {
+            await userManager.AddToRoleAsync(adminUser, "ADMIN");
+        }
+    }
+    else if (!await userManager.IsInRoleAsync(adminUser, "ADMIN"))
+    {
+        await userManager.AddToRoleAsync(adminUser, "ADMIN");
+    }
+
+    // 2. Customer 1 Account
+    var customer1Email = "customer1@mango.com";
+    var customer1User = await userManager.FindByEmailAsync(customer1Email);
+    if (customer1User == null)
+    {
+        customer1User = new ApplicationUser
+        {
+            UserName = customer1Email,
+            Email = customer1Email,
+            NormalizedEmail = customer1Email.ToUpper(),
+            NormalizedUserName = customer1Email.ToUpper(),
+            Name = "Customer Satu",
+            PhoneNumber = "081234567891",
+            EmailConfirmed = true
+        };
+        var createResult = await userManager.CreateAsync(customer1User, "Customer123*");
+        if (createResult.Succeeded)
+        {
+            await userManager.AddToRoleAsync(customer1User, "CUSTOMER");
+        }
+    }
+    else if (!await userManager.IsInRoleAsync(customer1User, "CUSTOMER"))
+    {
+        await userManager.AddToRoleAsync(customer1User, "CUSTOMER");
+    }
+
+    // 3. Customer 2 Account
+    var customer2Email = "customer2@mango.com";
+    var customer2User = await userManager.FindByEmailAsync(customer2Email);
+    if (customer2User == null)
+    {
+        customer2User = new ApplicationUser
+        {
+            UserName = customer2Email,
+            Email = customer2Email,
+            NormalizedEmail = customer2Email.ToUpper(),
+            NormalizedUserName = customer2Email.ToUpper(),
+            Name = "Customer Dua",
+            PhoneNumber = "081234567892",
+            EmailConfirmed = true
+        };
+        var createResult = await userManager.CreateAsync(customer2User, "Customer123*");
+        if (createResult.Succeeded)
+        {
+            await userManager.AddToRoleAsync(customer2User, "CUSTOMER");
+        }
+    }
+    else if (!await userManager.IsInRoleAsync(customer2User, "CUSTOMER"))
+    {
+        await userManager.AddToRoleAsync(customer2User, "CUSTOMER");
+    }
 }
 
 namespace Mango.Service.AuthApi

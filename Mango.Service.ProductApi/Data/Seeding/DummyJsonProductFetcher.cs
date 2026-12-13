@@ -38,3 +38,4 @@ public sealed class DummyJsonProductFetcher
         return response?.Products ?? [];
     }
 }
+
