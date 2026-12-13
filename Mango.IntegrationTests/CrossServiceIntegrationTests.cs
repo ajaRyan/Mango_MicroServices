@@ -740,6 +740,67 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         }
     }
 
+    [Fact]
+    public async Task Tahap5_ValidateStripeSession_IdempotentWhenApproved_And_FailsWhenInvalid()
+    {
+        using var authClient = _cluster.AuthFactory.CreateClient();
+        using var gatewayClient = _cluster.GatewayFactory.CreateClient();
+
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var adminUser = await RegisterAndLoginAsync(authClient, $"admin5-{suffix}@mango.local", "Admin T5", "Admin#1234", "ADMIN");
+        var customer = await RegisterAndLoginAsync(authClient, $"cust5-{suffix}@mango.local", "Customer T5", "Cust#1234", "CUSTOMER");
+
+        // Admin creates product
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminUser.Token);
+        using var productForm = new MultipartFormDataContent
+        {
+            { new StringContent("Naan"), "ProductName" },
+            { new StringContent("12"), "Price" },
+            { new StringContent("Flatbread"), "Description" },
+            { new StringContent("Side"), "CategoryName" }
+        };
+        var prodResp = await gatewayClient.PostAsync("/api/product", productForm);
+        Assert.Equal(HttpStatusCode.OK, prodResp.StatusCode);
+        int productId = JsonDocument.Parse(await prodResp.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("productId").GetInt32();
+
+        // Customer adds to cart and creates order
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customer.Token);
+        Assert.Equal(HttpStatusCode.OK, (await gatewayClient.PostAsJsonAsync("/api/Cart/CartUpsert", new
+        {
+            cartHeader = new { userId = customer.UserId },
+            cartDetails = new[] { new { productId, count = 1 } }
+        })).StatusCode);
+
+        var orderResp = await gatewayClient.PostAsJsonAsync("/api/order/CreateOrder", new
+        {
+            cartHeader = new { name = "Customer T5", email = $"cust5-{suffix}@mango.local", phone = "08555" }
+        });
+        int orderId = JsonDocument.Parse(await orderResp.Content.ReadAsStringAsync())
+            .RootElement.GetProperty("result").GetProperty("orderHeaderId").GetInt32();
+
+        // 1. ValidateStripeSession for non-existent order -> isSuccess=false
+        var invalidResp = await gatewayClient.PostAsync("/api/order/ValidateStripeSession/99999", null);
+        Assert.Equal(HttpStatusCode.OK, invalidResp.StatusCode);
+        using (var invDoc = JsonDocument.Parse(await invalidResp.Content.ReadAsStringAsync()))
+        {
+            Assert.False(invDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+        }
+
+        // 2. Mark order APPROVED (simulating completed payment), then refresh ValidateStripeSession -> MUST return isSuccess=true & APPROVED
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminUser.Token);
+        Assert.Equal(HttpStatusCode.OK, (await gatewayClient.PostAsJsonAsync($"/api/order/UpdateOrderStatus/{orderId}", "APPROVED")).StatusCode);
+
+        gatewayClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", customer.Token);
+        var refreshResp = await gatewayClient.PostAsync($"/api/order/ValidateStripeSession/{orderId}", null);
+        Assert.Equal(HttpStatusCode.OK, refreshResp.StatusCode);
+        using (var refDoc = JsonDocument.Parse(await refreshResp.Content.ReadAsStringAsync()))
+        {
+            Assert.True(refDoc.RootElement.GetProperty("isSuccess").GetBoolean());
+            Assert.Equal("APPROVED", refDoc.RootElement.GetProperty("result").GetProperty("status").GetString());
+        }
+    }
+
     private static async Task<(string UserId, string Token)> RegisterAndLoginAsync(
         HttpClient authClient, string email, string name, string password, string role)
     {

@@ -293,6 +293,14 @@ namespace Mango.Service.OrderApi.Controllers
                     return StatusCode(StatusCodes.Status403Forbidden, _response);
                 }
 
+                // Prevent creating a second payment session for an already-approved order
+                if (string.Equals(orderHeader.Status, SD.Status_Approved, StringComparison.OrdinalIgnoreCase))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Order has already been paid.";
+                    return Ok(_response);
+                }
+
                 if (string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))
                 {
                     _response.IsSuccess = false;
@@ -398,6 +406,15 @@ namespace Mango.Service.OrderApi.Controllers
                     _response.IsSuccess = false;
                     _response.Message = "You are not authorized to access this order.";
                     return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
+                // Idempotent refresh: if order is already APPROVED, return success without re-querying Stripe
+                if (string.Equals(orderHeader.Status, SD.Status_Approved, StringComparison.OrdinalIgnoreCase))
+                {
+                    _response.IsSuccess = true;
+                    _response.Message = "Order is already approved.";
+                    _response.Result = orderHeader.ToDto();
+                    return Ok(_response);
                 }
 
                 if (string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey))

@@ -49,19 +49,36 @@ namespace Mango.Web.Controllers
 
         public async Task<IActionResult> Confirmation(int orderId)
         {
-            var response = await _orderService.ValidateStripeSessionAsync(orderId);
-            if (response != null && response.IsSuccess)
+            if (orderId <= 0)
             {
-                TempData["Success"] = response.Message;
+                TempData["Error"] = "Invalid order reference.";
+                return RedirectToAction(nameof(CartIndex));
+            }
+
+            var response = await _orderService.ValidateStripeSessionAsync(orderId);
+            if (response?.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                return await RedirectToLoginForExpiredSessionAsync();
+            }
+
+            if (response is { IsSuccess: true, Result: not null })
+            {
                 string? responseToString = Convert.ToString(response.Result);
-                OrderHeaderDto? orderHeader = JsonConvert.DeserializeObject<OrderHeaderDto>(responseToString);
-                if (orderHeader.Status == SD.Status_Approved)
+                OrderHeaderDto? orderHeader = string.IsNullOrWhiteSpace(responseToString)
+                    ? null
+                    : JsonConvert.DeserializeObject<OrderHeaderDto>(responseToString);
+                if (orderHeader != null &&
+                    string.Equals(orderHeader.Status, SD.Status_Approved, StringComparison.OrdinalIgnoreCase))
                 {
+                    TempData["Success"] = string.IsNullOrWhiteSpace(response.Message)
+                        ? "Payment confirmed."
+                        : response.Message;
                     return View(orderId);
                 }
             }
 
-            return View(400);
+            TempData["Error"] = response?.Message ?? "Payment could not be verified. Please try again.";
+            return RedirectToAction(nameof(CartCheckOut));
         }
         [HttpGet]
         public async Task<IActionResult> CartCheckOut()
