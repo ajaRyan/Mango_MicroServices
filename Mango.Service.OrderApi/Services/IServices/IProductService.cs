@@ -6,6 +6,6 @@ namespace Mango.Service.OrderApi.Services.IServices
 {
     public interface IProductService
     {
-         Task<IEnumerable<ProductDto>> GetProducts();
+         Task<IEnumerable<ProductDto>> GetProducts(bool forceRefresh = false);
     }
 }

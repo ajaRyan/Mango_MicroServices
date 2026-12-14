@@ -1,20 +1,30 @@
 ﻿using Mango.Service.OrderApi.Models.Dto;
 using Mango.Service.OrderApi.Services.IServices;
-using Microsoft.EntityFrameworkCore.Storage.Json;
+using Microsoft.Extensions.Caching.Memory;
 using Newtonsoft.Json;
 
 namespace Mango.Service.OrderApi.Services
 {
     public class ProductService : IProductService
     {
+        private const string ProductsCacheKey = "order:products:all";
+        private static readonly TimeSpan ProductsCacheDuration = TimeSpan.FromSeconds(30);
+
         private readonly IHttpClientFactory _httpClient;
-        public ProductService(IHttpClientFactory httpClientFactory)
+        private readonly IMemoryCache _cache;
+        public ProductService(IHttpClientFactory httpClientFactory, IMemoryCache cache)
         {
             _httpClient = httpClientFactory;
+            _cache = cache;
         }
 
-        public async Task<IEnumerable<ProductDto>> GetProducts()
+        public async Task<IEnumerable<ProductDto>> GetProducts(bool forceRefresh = false)
         {
+            if (!forceRefresh && _cache.TryGetValue(ProductsCacheKey, out List<ProductDto>? cached) && cached != null)
+            {
+                return cached;
+            }
+
             var client = _httpClient.CreateClient("ProductAPI");
             var responseMessage = await client.GetAsync("/api/productApi");
             var content = await responseMessage.Content.ReadAsStringAsync();
@@ -25,7 +35,12 @@ namespace Mango.Service.OrderApi.Services
             var response = JsonConvert.DeserializeObject<ResponsesDto>(content);
             if (response is { IsSuccess: true, Result: not null })
             {
-                return JsonConvert.DeserializeObject<IEnumerable<ProductDto>>(Convert.ToString(response.Result)!) ?? new List<ProductDto>();
+                var products = JsonConvert.DeserializeObject<List<ProductDto>>(Convert.ToString(response.Result)!) ?? new List<ProductDto>();
+                if (products.Count > 0)
+                {
+                    _cache.Set(ProductsCacheKey, products, ProductsCacheDuration);
+                }
+                return products;
             }
             return new List<ProductDto>();
         }

@@ -137,8 +137,12 @@ namespace Mango.Service.OrderApi.Controllers
                     return StatusCode(StatusCodes.Status403Forbidden, _response);
                 }
 
-                // Fetch authoritative cart from ShoppingCartApi (ignore client-sent items, prices, discounts, totals)
-                ShoppingCartDto? authoritativeCart = await _cartService.GetCartAsync(callerUserId);
+                // Fetch authoritative cart and product prices in parallel to avoid sequential round-trips
+                var cartTask = _cartService.GetCartAsync(callerUserId);
+                var productsTask = _productService.GetProducts();
+                await Task.WhenAll(cartTask, productsTask);
+
+                ShoppingCartDto? authoritativeCart = cartTask.Result;
                 if (authoritativeCart?.CartDetails == null || !authoritativeCart.CartDetails.Any())
                 {
                     _response.IsSuccess = false;
@@ -162,8 +166,11 @@ namespace Mango.Service.OrderApi.Controllers
                     return Ok(_response);
                 }
 
-                // Fetch authoritative product prices from ProductApi
-                var products = (await _productService.GetProducts()).ToDictionary(p => p.ProductId);
+                var products = productsTask.Result.ToDictionary(p => p.ProductId);
+                if (itemsToCheckout.Any(item => !products.ContainsKey(item.ProductId)))
+                {
+                    products = (await _productService.GetProducts(forceRefresh: true)).ToDictionary(p => p.ProductId);
+                }
                 if (products.Count == 0)
                 {
                     _response.IsSuccess = false;

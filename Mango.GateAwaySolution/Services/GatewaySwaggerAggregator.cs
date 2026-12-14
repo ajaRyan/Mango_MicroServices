@@ -21,7 +21,41 @@ public sealed partial class GatewaySwaggerAggregator(
         HashSet<string> Methods,
         bool RequiresAuth);
 
+    private readonly SemaphoreSlim _cacheLock = new(1, 1);
+    private string? _cachedSpecJson;
+    private DateTimeOffset _cacheExpiresAt = DateTimeOffset.MinValue;
+    private static readonly TimeSpan SpecCacheDuration = TimeSpan.FromMinutes(5);
+
     public async Task<string> BuildUnifiedOpenApiJsonAsync(CancellationToken cancellationToken = default)
+    {
+        if (_cachedSpecJson is not null && DateTimeOffset.UtcNow < _cacheExpiresAt)
+        {
+            return _cachedSpecJson;
+        }
+
+        await _cacheLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_cachedSpecJson is not null && DateTimeOffset.UtcNow < _cacheExpiresAt)
+            {
+                return _cachedSpecJson;
+            }
+
+            var (json, allSucceeded) = await BuildUnifiedOpenApiJsonCoreAsync(cancellationToken);
+            if (allSucceeded)
+            {
+                _cachedSpecJson = json;
+                _cacheExpiresAt = DateTimeOffset.UtcNow.Add(SpecCacheDuration);
+            }
+            return json;
+        }
+        finally
+        {
+            _cacheLock.Release();
+        }
+    }
+
+    private async Task<(string Json, bool AllSucceeded)> BuildUnifiedOpenApiJsonCoreAsync(CancellationToken cancellationToken)
     {
         var services = DiscoverServicesFromOcelot();
         var mergedPaths = new JsonObject();
@@ -146,7 +180,8 @@ public sealed partial class GatewaySwaggerAggregator(
             }
         };
 
-        return unifiedDoc.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        var allSucceeded = results.Length > 0 && results.All(r => r.Document is not null);
+        return (unifiedDoc.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), allSucceeded);
     }
 
     private async Task<JsonObject?> FetchDownstreamSwaggerAsync(
@@ -354,3 +389,4 @@ public sealed partial class GatewaySwaggerAggregator(
     [GeneratedRegex(@"\{([^}]+)\}")]
     private static partial Regex TemplateParamRegex();
 }
+

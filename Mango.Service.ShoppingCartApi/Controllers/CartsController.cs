@@ -88,6 +88,14 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 }
 
                 var productsById = productList.ToDictionary(p => p.ProductId);
+                if (cartDto.CartDetails.Any(item => !productsById.ContainsKey(item.ProductId)))
+                {
+                    var refreshedProducts = await _productService.GetProducts(forceRefresh: true);
+                    if (refreshedProducts != null)
+                    {
+                        productsById = refreshedProducts.ToDictionary(p => p.ProductId);
+                    }
+                }
                 foreach (var item in cartDto.CartDetails)
                 {
                     if (!productsById.TryGetValue(item.ProductId, out var product))
