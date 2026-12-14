@@ -20,7 +20,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddSwaggerGen();
-builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
 //-------Mannual Services to be added------
 
@@ -129,25 +129,36 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+static Task WriteHealthResponseAsync(HttpContext context, Microsoft.Extensions.Diagnostics.HealthChecks.HealthReport report)
+{
+    context.Response.ContentType = "application/json";
+    var payload = new
+    {
+        status = report.Status.ToString(),
+        service = "Mango.Service.AuthApi",
+        totalDurationMs = Math.Round(report.TotalDuration.TotalMilliseconds, 2),
+        checks = report.Entries.Select(e => new
+        {
+            name = e.Key,
+            status = e.Value.Status.ToString(),
+            description = e.Value.Description
+        })
+    };
+    return context.Response.WriteAsync(JsonSerializer.Serialize(payload));
+}
+
+// Liveness probe: intentionally skips DB check so Neon PostgreSQL can auto-suspend when idle
 app.UseHealthChecks("/health", new HealthCheckOptions
 {
-    ResponseWriter = async (context, report) =>
-    {
-        context.Response.ContentType = "application/json";
-        var payload = new
-        {
-            status = report.Status.ToString(),
-            service = "Mango.Service.AuthApi",
-            totalDurationMs = Math.Round(report.TotalDuration.TotalMilliseconds, 2),
-            checks = report.Entries.Select(e => new
-            {
-                name = e.Key,
-                status = e.Value.Status.ToString(),
-                description = e.Value.Description
-            })
-        };
-        await context.Response.WriteAsync(JsonSerializer.Serialize(payload));
-    }
+    Predicate = _ => false,
+    ResponseWriter = WriteHealthResponseAsync
+});
+
+// Readiness probe: explicitly checks database connectivity when requested
+app.UseHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = WriteHealthResponseAsync
 });
 
 app.MapControllers();
