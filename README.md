@@ -1,137 +1,118 @@
 # Mango Microservices
 
-An ASP.NET Core microservices e-commerce storefront and order management platform built with an API Gateway (Ocelot), five domain APIs (Auth, Product, Coupon, Shopping Cart, Order), and an ASP.NET Core MVC web client. It demonstrates isolated service databases, JWT bearer authentication, inter-service HTTP communication, and end-to-end request correlation.
+An ASP.NET Core (`.NET 10`) microservices e-commerce storefront and order management platform built with an **Ocelot API Gateway**, **five domain microservices** (Auth, Product, Coupon, Shopping Cart, Order), and an **ASP.NET Core MVC** storefront (`Mango.Web`).
 
-> **Project Origin:** Built initially following a .NET microservices e-commerce storefront course architecture ("Mango"), then independently modernized to `.NET 10 LTS` with static typed mappers, Gateway route and authorization bug fixes, `/health` endpoints, `X-Correlation-Id` tracing across hops, and an automated `WebApplicationFactory` integration test suite.
+Deployed live on **Azure Container Apps** (scale-to-zero) backed by **Neon PostgreSQL**, **Cloudinary** media storage, and **Stripe Sandbox** checkout.
 
-## Verified Features
+## Live Demo
 
-- **JWT Authentication & Role Authorization (`AuthApi`):** User registration, login with JWT claims (`sub`, `name`, `email`, role), and role assignment (`ADMIN`, `CUSTOMER`) verified through automated HTTP tests.
-- **API Gateway Routing & Auth Enforcement (`Ocelot`):** Centralized `/api/*` routing with JWT Bearer verification for protected Product, Coupon, Cart, and Order endpoints.
-- **Product & Coupon Management (`ProductApi`, `CouponAPI`):** Admin-protected CRUD for catalog items and discount coupons, including safe optional Stripe coupon sync when a test key is configured and automatic image folder creation.
-- **Cross-Service Cart Aggregation (`ShoppingCartApi`):** Cart upsert, coupon application (`ShoppingCartApi -> CouponAPI`), live product total calculation (`ShoppingCartApi -> ProductApi`) with Bearer token forwarding, and line-item removal.
-- **Order Creation & Ownership Checks (`OrderApi`):** Order placement from cart payloads, user-scoped order listing/detail lookup (preventing non-admin IDOR), local order status transitions, and optional Stripe Checkout/Refund integration when `Stripe:SecretKey` is configured.
-- **Self-Added Observability:**
-  - `/health` JSON endpoints on Gateway and all domain services (verifying SQL database connectivity via `CanConnectAsync`).
-  - `X-Correlation-Id` header generation and propagation across `Mango.Web` -> Gateway -> downstream APIs -> internal HTTP clients.
-- **Browser UI & Live Stripe Checkout:** MVC Razor views (`Mango.Web`) and external Stripe Checkout redirects are wired cleanly with null guards, but require multi-process startup and a Stripe test key for visual/manual browser verification.
+- **Storefront (`mango-web`):** https://mango-web.orangesky-18066fb5.eastasia.azurecontainerapps.io
+- **Unified API Documentation (Gateway Swagger UI):** https://mango-gateway.orangesky-18066fb5.eastasia.azurecontainerapps.io/swagger
+- **Unified OpenAPI JSON:** https://mango-gateway.orangesky-18066fb5.eastasia.azurecontainerapps.io/swagger/v1/swagger.json
+
+> **Note on Cold Start:** Services run with `min-replicas = 0` on Azure Container Apps and Neon PostgreSQL auto-suspend. The first request after an idle period may take a few seconds to wake the containers and database; subsequent warm requests are served in milliseconds.
+
+---
+
+## Architecture & Highlights
+
+Only **2 services** (`mango-web` and `mango-gateway`) are exposed externally. All **5 backend APIs** run on internal-only ingress inside Azure Container Apps and are reachable exclusively through the Gateway or internal service mesh.
+
+### Independent Engineering Enhancements (Beyond the Course)
+- **`.NET 10` & PostgreSQL Migration:** Migrated all 5 domain APIs from SQL Server/LocalDB to `Npgsql.EntityFrameworkCore.PostgreSQL` (`10.0.*`) using isolated schemas (`auth`, `product`, `coupon`, `cart`, `orders`) plus `dataprotection` for persistent ASP.NET Core Data Protection keys across container restarts.
+- **Unified Gateway Swagger UI:** Aggregated OpenAPI 3.0 documentation for all 5 internal backend services into a single Swagger UI at `/swagger` with Gateway-routed "Try it out" (`servers: [{ url: "/" }]`), Bearer JWT persistence, and 5-minute in-memory spec caching.
+- **Security Hardening:**
+  - Public `/api/auth/register` always assigns `CUSTOMER`; internal `/api/auth/external-login` and `/api/auth/assignRole` are never exposed through the Gateway and require `X-Internal-Api-Key` / `ADMIN` JWT.
+  - Built-in `.NET 10` fixed-window IP rate limiting (`10 req / 60s` → `429 Too Many Requests` + `Retry-After`) on `/api/auth/login` and `/api/auth/register`.
+  - Server-side price & coupon verification in `OrderApi` (client-sent prices/totals/discounts are ignored) and strict user-ownership checks to prevent IDOR.
+  - Environment-driven initial Admin bootstrapping (`AdminBootstrap:Email` / `AdminBootstrap:Password`) with zero hardcoded secrets.
+- **Cloud-Native Media & Payments:** Replaced local disk image storage with **Cloudinary** (`CloudinaryDotNet`) uploaded before DB insertion (preventing orphan rows), plus **Stripe Sandbox** checkout with product thumbnails, selective cart checkout, and unpaid order payment retry.
+- **Scale-to-Zero & Performance Optimizations:**
+  - Opt-in startup migrations (`Database:AutoMigrateOnStartup`, default `false` in Production) cutting cold-start time by ~70% and eliminating 15 startup SQL queries.
+  - DB-free `/health` liveness probes (separated from `/health/ready`) so Neon PostgreSQL can auto-suspend when idle.
+  - Short-lived `IMemoryCache` for product catalogs (auto-invalidated on writes), parallel `Cart` + `Product` fetches during checkout, `AsNoTracking()` async reads, `AddDbContextPool`, and PostgreSQL performance indexes.
+  - Idempotent-only `ColdStartRetryDelegatingHandler` (retries `GET`/`HEAD`/`OPTIONS` on transient `502`/`503`/`504`, never retries non-idempotent writes).
+- **UI & CI/CD:** Redesigned responsive storefront UI with mobile floating navigation, 7 multi-stage Linux Dockerfiles, automated GitHub Actions builds to GHCR, and a 23-test `WebApplicationFactory` cross-service integration test suite.
+
+---
 
 ## Tech Stack
 
-| Layer | Technology / Package | Version |
-| --- | --- | --- |
-| Runtime & SDK | `.NET SDK` / `.NET 10 LTS` | `10.0.16` |
-| API Gateway | `Ocelot` | `25.0.3` |
-| Data Access & Auth | `Microsoft.EntityFrameworkCore.SqlServer`, `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | `10.0.16` |
-| JWT Security | `Microsoft.AspNetCore.Authentication.JwtBearer`, `System.IdentityModel.Tokens.Jwt` | `10.0.16` / `8.25.0` |
-| API Documentation | `Swashbuckle.AspNetCore` (OpenAPI 3) | `11.0.1` |
-| Payment Integration | `Stripe.net` (test mode optional) | `53.2.1` |
-| Integration Testing | `xunit` (`2.9.3`), `Microsoft.AspNetCore.Mvc.Testing` (`10.0.16`), `Microsoft.EntityFrameworkCore.Sqlite` (`10.0.16`) | `.NET 10` |
+| Layer | Technology / Package |
+| --- | --- |
+| Runtime & SDK | `.NET 10` (`net10.0`) |
+| API Gateway | `Ocelot` (`25.0.3`) + custom `GatewaySwaggerAggregator` + `Swashbuckle.AspNetCore.SwaggerUI` (`11.0.1`) |
+| Database | PostgreSQL (Neon) via `Npgsql.EntityFrameworkCore.PostgreSQL` (`10.0.*`) |
+| Auth & Identity | ASP.NET Core Identity, JWT Bearer (`System.IdentityModel.Tokens.Jwt`), optional Facebook OAuth |
+| Media Storage | `CloudinaryDotNet` (Cloudinary CDN) |
+| Payments | `Stripe.net` (Sandbox / `sk_test_` only) |
+| Hosting & CI/CD | Azure Container Apps (`eastasia`), GitHub Actions → GHCR (`ghcr.io`) |
+| Integration Testing | `xUnit`, `Microsoft.AspNetCore.Mvc.Testing`, EF Core InMemory/SQLite (23 tests) |
 
-## Screenshots
-
-Manual screenshots can be added after starting all services locally:
-
-- `[Placeholder: Product Catalog Home (Mango.Web)]`
-- `[Placeholder: Admin Product & Coupon Management]`
-- `[Placeholder: Shopping Cart with Applied Coupon Discount]`
-- `[Placeholder: Order Management & Order Details]`
-- `[Placeholder: Gateway & Service /health JSON Response]`
-
-## Prerequisites
-
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (`10.0.x`)
-- SQL Server LocalDB (`(localdb)\MSSQLLocalDB`) or SQL Server instance matching your configured connection strings
-- Optional: Stripe **test mode** secret key (`sk_test_...`) if testing live Stripe Checkout flows
-
-## Installation & Configuration
-
-1. Clone the repository and restore packages:
-
-```bash
-dotnet restore Mango.slnx
-```
-
-2. Configure the shared local JWT signing key (at least 32 characters; must be identical across `Mango.Service.AuthApi`, `Mango.GateAwaySolution`, and the four downstream APIs). See `.env.example` for environment variable names, or use `dotnet user-secrets` per project:
-
-```powershell
-$jwtSecret = "REPLACE_WITH_LOCAL_DEV_JWT_SECRET_AT_LEAST_32_CHARS"
-
-dotnet user-secrets --project Mango.Service.AuthApi set "ApiSetting:JwtOptions:Secret" $jwtSecret
-dotnet user-secrets --project Mango.GateAwaySolution set "ApiSetting:Secret" $jwtSecret
-dotnet user-secrets --project Mango.Service.CouponAPI set "ApiSetting:Secret" $jwtSecret
-dotnet user-secrets --project Mango.Service.ProductApi set "ApiSetting:Secret" $jwtSecret
-dotnet user-secrets --project Mango.Service.ShoppingCartApi set "ApiSetting:Secret" $jwtSecret
-dotnet user-secrets --project Mango.Service.OrderApi set "ApiSetting:Secret" $jwtSecret
-```
-
-3. *(Optional)* Configure Stripe test mode key for payment testing (leave unset for local mode without external Stripe calls):
-
-```powershell
-dotnet user-secrets --project Mango.Service.CouponAPI set "Stripe:SecretKey" "sk_test_REPLACE_WITH_YOUR_STRIPE_TEST_KEY"
-dotnet user-secrets --project Mango.Service.OrderApi set "Stripe:SecretKey" "sk_test_REPLACE_WITH_YOUR_STRIPE_TEST_KEY"
-```
-
-## Database Setup & Running Locally
-
-Each domain service uses its own LocalDB database (`Mango_Auth_Dev`, `Mango_Coupon_Dev`, `Mango_Product_Dev`, `Mango_Cart_Dev`, `Mango_Order_Dev` in `appsettings.json`) and applies pending EF Core migrations automatically on startup when not running in the `Testing` environment.
-
-Default local HTTPS launch ports (`launchSettings.json`):
-
-| Project | HTTPS URL | Role |
-| --- | --- | --- |
-| `Mango.Service.ProductApi` | `https://localhost:7000` | Product catalog & images |
-| `Mango.Service.CouponAPI` | `https://localhost:7001` | Discount coupons |
-| `Mango.Service.AuthApi` | `https://localhost:7002` | Registration, login, JWT tokens |
-| `Mango.Service.ShoppingCartApi` | `https://localhost:7003` | Shopping cart & cross-service totals |
-| `Mango.Service.OrderApi` | `https://localhost:7004` | Orders & optional Stripe payments |
-| `Mango.GateAwaySolution` | `https://localhost:7777` | Ocelot API Gateway |
-| `Mango.Web` | `https://localhost:7005` | ASP.NET Core MVC Storefront |
-
-Start all 7 projects using Visual Studio **Multiple Startup Projects**, or run each project from separate terminals:
-
-```bash
-dotnet run --project Mango.Service.AuthApi --launch-profile https
-dotnet run --project Mango.Service.ProductApi --launch-profile https
-dotnet run --project Mango.Service.CouponAPI --launch-profile https
-dotnet run --project Mango.Service.ShoppingCartApi --launch-profile https
-dotnet run --project Mango.Service.OrderApi --launch-profile https
-dotnet run --project Mango.GateAwaySolution --launch-profile https
-dotnet run --project Mango.Web --launch-profile https
-```
+---
 
 ## Project Structure
 
 ```text
 Mango_MicroServices/
-├── Mango.GateAwaySolution/       # Ocelot gateway routing, JWT auth, /health, X-Correlation-Id
-├── Mango.Service.AuthApi/        # ASP.NET Identity users, roles, JWT token generation
-├── Mango.Service.ProductApi/     # Product CRUD + image upload handling
-├── Mango.Service.CouponAPI/      # Coupon CRUD + optional Stripe coupon sync
-├── Mango.Service.ShoppingCartApi/# Cart persistence + ProductApi & CouponAPI aggregation
-├── Mango.Service.OrderApi/       # Order persistence, ownership checks, Stripe integration
-├── Mango.Web/                    # ASP.NET Core MVC storefront client
-├── Mango.IntegrationTests/       # End-to-end xUnit + WebApplicationFactory test suite
-├── Mango.slnx                    # Solution definition
-└── .env.example                  # Sample local environment variables
+├── Mango.GateAwaySolution/        # Ocelot API Gateway, unified Swagger UI, IP rate limiting, correlation IDs
+├── Mango.Service.AuthApi/         # ASP.NET Identity, JWT issuance, Admin bootstrapper, rate limiting
+├── Mango.Service.ProductApi/      # Product CRUD, Cloudinary image upload, cached catalog, DummyJSON seeder
+├── Mango.Service.CouponAPI/       # Coupon CRUD & optional Stripe coupon sync
+├── Mango.Service.ShoppingCartApi/ # Cart persistence, coupon validation, product aggregation
+├── Mango.Service.OrderApi/        # Server-side pricing, ownership checks, Stripe Checkout & refund
+├── Mango.Web/                     # ASP.NET Core MVC storefront, PostgreSQL Data Protection keys
+├── Mango.IntegrationTests/        # 23 cross-service xUnit + WebApplicationFactory tests
+├── .github/workflows/             # CI workflow building & pushing all 7 Linux container images to GHCR
+└── Mango.slnx                     # Solution definition
 ```
 
-## Running Tests
+---
 
-Run the automated cross-service integration suite (spins up Gateway and all services in-memory using SQLite databases with no SQL Server or Stripe key required):
+## Running Locally
 
+### Prerequisites
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- PostgreSQL database (e.g. [Neon](https://neon.tech) or local PostgreSQL)
+- Cloudinary account (for product image uploads)
+- Optional: Stripe **test mode** secret key (`sk_test_...`) and Facebook OAuth credentials
+
+### Configuration
+All secrets are provided via environment variables or `.NET user-secrets` (never committed to source control). See `.env.example` for the required variable names:
+- `ConnectionStrings:DefaultConnection` (Npgsql PostgreSQL connection string)
+- `ApiSetting:Secret` / `ApiSetting:JwtOptions:Secret` (shared JWT key, at least 32 characters)
+- `InternalApi:Key` (shared key for internal Auth endpoints)
+- `Cloudinary:CloudName`, `Cloudinary:ApiKey`, `Cloudinary:ApiSecret`
+- `AdminBootstrap:Email`, `AdminBootstrap:Password`
+- Optional: `Stripe:SecretKey` (`sk_test_...`), `Authentication:Facebook:AppId`, `Authentication:Facebook:AppSecret`
+
+### Default Local Ports
+| Project | HTTPS URL | Role |
+| --- | --- | --- |
+| `Mango.Service.ProductApi` | `https://localhost:7000` | Product catalog & Cloudinary images |
+| `Mango.Service.CouponAPI` | `https://localhost:7001` | Discount coupons |
+| `Mango.Service.AuthApi` | `https://localhost:7002` | Registration, login, JWT tokens |
+| `Mango.Service.ShoppingCartApi` | `https://localhost:7003` | Shopping cart & totals |
+| `Mango.Service.OrderApi` | `https://localhost:7004` | Orders & Stripe Sandbox checkout |
+| `Mango.GateAwaySolution` | `https://localhost:7777` | Ocelot API Gateway & Unified Swagger UI (`/swagger`) |
+| `Mango.Web` | `https://localhost:7005` | ASP.NET Core MVC Storefront |
+
+### Running Tests
 ```bash
-dotnet test Mango.slnx -m:1
+dotnet test Mango.IntegrationTests/Mango.IntegrationTests.csproj -m:1
 ```
 
-## Product Seeding (DummyJSON)
-
-`Mango.Service.ProductApi` includes an idempotent, one-time CLI seeder that fetches product titles, categories, and images from DummyJSON (`https://dummyjson.com/products?limit=0&select=title,category,thumbnail,images`), maps categories to `CategoryName`, downloads images locally to `Mango.Service.ProductApi/wwwroot/ProductImages/`, and inserts products into `Mango_Product` without creating duplicates on repeated runs.
-
+### Product Seeding (DummyJSON → Cloudinary)
+`Mango.Service.ProductApi` includes an idempotent CLI seeder that fetches products from DummyJSON, uploads their images directly to Cloudinary, and skips seeding automatically if the database already has more than 100 products:
 ```bash
 dotnet run --project Mango.Service.ProductApi -- --seed-products
 ```
 
-- **Image Base URL:** Defaults to `https://localhost:7000` (override via `SeedSettings:ProductApiBaseUrl` if running `ProductApi` on a different URL).
-- **Idempotency:** Products with an existing `ProductName` are skipped; already-downloaded image files are reused.
-- **Gitignore:** Downloaded `dummy-*` images in `Mango.Service.ProductApi/wwwroot/ProductImages/` are ignored by `.gitignore`.
+---
+
+## Credits, License & Disclaimer
+
+- **Course Attribution:** The initial project structure and domain concept ("Mango" microservices e-commerce application) originated as a learning project following Bhrugen Patel's Udemy course, **[.NET Core Microservices - The Complete Guide](https://www.udemy.com/course/net-core-microservices-the-complete-guide-net-6-mvc/)**.
+- **Independent Work:** All subsequent modernization, `.NET 10` migration, PostgreSQL/Neon schema isolation, Cloudinary integration, Data Protection persistence, unified Ocelot Swagger UI, security hardening, rate limiting, UI redesign, Docker/GHCR CI/CD, Azure Container Apps deployment, integration test suite, and backend performance optimizations were independently engineered and maintained by **Defrian Aidi** ([@ajaRyan](https://github.com/ajaRyan)).
+- **License & Usage Disclaimer:** Because this repository builds upon foundational material from a paid online course whose original companion repository does not include an open-source license, **this repository is intentionally unlicensed (All Rights Reserved)** and is published strictly for **educational and portfolio demonstration purposes**. Do not redistribute or use the course-derived portions commercially without permission from the respective copyright holders.
+- **Demo Payment Notice:** Checkout runs exclusively in **Stripe Sandbox (test mode)**. Never enter real payment card details; use Stripe test cards such as `4242 4242 4242 4242`.
