@@ -20,6 +20,9 @@ namespace Mango.Service.CouponAPI.Data
                 modelBuilder.HasDefaultSchema("coupon");
             }
 
+            modelBuilder.Entity<Coupon>()
+                .HasIndex(c => c.CouponCode);
+
             modelBuilder.Entity<Coupon>().HasData
                 (
                     new Coupon

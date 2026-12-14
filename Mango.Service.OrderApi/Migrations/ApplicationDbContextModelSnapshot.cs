@@ -97,6 +97,8 @@ namespace Mango.Service.OrderApi.Migrations
 
                     b.HasKey("OrderHeaderId");
 
+                    b.HasIndex("UserId", "Status");
+
                     b.ToTable("OrderHeader", "orders");
                 });
 

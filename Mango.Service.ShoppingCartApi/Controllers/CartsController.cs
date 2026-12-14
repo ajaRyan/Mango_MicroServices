@@ -507,22 +507,19 @@ namespace Mango.Service.ShoppingCartApi.Controllers
                 if (cartHeader != null)
                 {
                     var idSet = cartDetailsIds.Distinct().ToHashSet();
-                    var detailsToRemove = await _db.CartDetails
-                        .Where(d => d.CartHeaderId == cartHeader.CartHeaderId && idSet.Contains(d.CartDetailsId))
+                    var allDetails = await _db.CartDetails
+                        .Where(d => d.CartHeaderId == cartHeader.CartHeaderId)
                         .ToListAsync();
 
+                    var detailsToRemove = allDetails.Where(d => idSet.Contains(d.CartDetailsId)).ToList();
                     if (detailsToRemove.Count > 0)
                     {
                         _db.CartDetails.RemoveRange(detailsToRemove);
-                        await _db.SaveChangesAsync();
-
-                        var remainingCount = await _db.CartDetails
-                            .CountAsync(d => d.CartHeaderId == cartHeader.CartHeaderId);
-                        if (remainingCount == 0)
+                        if (detailsToRemove.Count == allDetails.Count)
                         {
                             _db.CartHeaders.Remove(cartHeader);
-                            await _db.SaveChangesAsync();
                         }
+                        await _db.SaveChangesAsync();
                     }
                 }
 

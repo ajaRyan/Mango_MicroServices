@@ -20,6 +20,12 @@ namespace Mango.Service.ShoppingCartApi.Data
             {
                 modelBuilder.HasDefaultSchema("cart");
             }
+
+            modelBuilder.Entity<CartHeader>()
+                .HasIndex(h => h.UserId);
+
+            modelBuilder.Entity<CartDetails>()
+                .HasIndex(d => new { d.CartHeaderId, d.ProductId });
         }
     }
 }

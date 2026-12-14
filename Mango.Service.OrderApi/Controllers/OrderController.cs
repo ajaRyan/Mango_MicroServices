@@ -49,7 +49,7 @@ namespace Mango.Service.OrderApi.Controllers
                 IEnumerable<OrderHeader> OrderObj = new List<OrderHeader>();
                 if (User.IsInRole(SD.RoleAdmin))
                 {
-                    var query = _db.OrderHeader.Include(u => u.OrderDetails).AsQueryable();
+                    var query = _db.OrderHeader.AsNoTracking().Include(u => u.OrderDetails).AsQueryable();
                     if (!string.IsNullOrWhiteSpace(userId))
                     {
                         query = query.Where(u => u.UserId == userId);
@@ -67,6 +67,7 @@ namespace Mango.Service.OrderApi.Controllers
                         return StatusCode(StatusCodes.Status403Forbidden, _response);
                     }
                     OrderObj = await _db.OrderHeader
+                        .AsNoTracking()
                         .Include(u => u.OrderDetails)
                         .Where(u => u.UserId == callerUserId)
                         .OrderByDescending(u => u.OrderHeaderId)
@@ -89,7 +90,10 @@ namespace Mango.Service.OrderApi.Controllers
         {
             try
             {
-                OrderHeader? OrderObj = await _db.OrderHeader.Include(u => u.OrderDetails).FirstOrDefaultAsync(u => u.OrderHeaderId == orderId);
+                OrderHeader? OrderObj = await _db.OrderHeader
+                    .AsNoTracking()
+                    .Include(u => u.OrderDetails)
+                    .FirstOrDefaultAsync(u => u.OrderHeaderId == orderId);
                 if (OrderObj == null)
                 {
                     _response.IsSuccess = false;

@@ -4,6 +4,7 @@ using Mango.Service.CouponAPI.Models.DTO;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Mango.Service.CouponAPI.Controllers
 {
@@ -27,11 +28,13 @@ namespace Mango.Service.CouponAPI.Controllers
         /// <param name="id"></param>
         /// <returns>the retun should be Coupon or Null if the input/filter result is null/none</returns>
         [HttpGet("{id:int}")]
-        public ResponsesDto Get(int id)
+        public async Task<ResponsesDto> Get(int id, CancellationToken cancellationToken)
         {
             try
             {
-                Coupon? coupon = _Db.Coupons.FirstOrDefault(c => c.CouponId == id);
+                Coupon? coupon = await _Db.Coupons
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.CouponId == id, cancellationToken);
                 if (coupon == null)
                 {
                     _response.IsSuccess = false;
@@ -52,12 +55,14 @@ namespace Mango.Service.CouponAPI.Controllers
         /// </summary>
         /// <returns>it Shoulde reeturn All the data Coupon table in the database</returns>
         [HttpGet]
-        public ResponsesDto GetAll()
+        public async Task<ResponsesDto> GetAll(CancellationToken cancellationToken)
         {
             try
             {
-                IEnumerable<Coupon> CouponList = _Db.Coupons.ToList();
-                _response.Result = CouponList.Select(c => c.ToDto()).ToList();
+                var couponList = await _Db.Coupons
+                    .AsNoTracking()
+                    .ToListAsync(cancellationToken);
+                _response.Result = couponList.Select(c => c.ToDto()).ToList();
             }
             catch (Exception ex)
             {
@@ -69,11 +74,14 @@ namespace Mango.Service.CouponAPI.Controllers
 
 
         [HttpGet("code/{code}")]
-        public ResponsesDto GetCouponByCode(string code)
+        public async Task<ResponsesDto> GetCouponByCode(string code, CancellationToken cancellationToken)
         {
             try
             {
-                Coupon? coupon = _Db.Coupons.FirstOrDefault(c => c.CouponCode.ToLower() == code.ToLower());
+                var normalizedCode = code.Trim().ToLower();
+                Coupon? coupon = await _Db.Coupons
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.CouponCode.ToLower() == normalizedCode, cancellationToken);
                 if (coupon == null)
                 {
                     _response.IsSuccess = false;
@@ -92,13 +100,13 @@ namespace Mango.Service.CouponAPI.Controllers
 
         [HttpPost]
         [Authorize(Roles = "ADMIN")]
-        public ResponsesDto Post([FromBody] CouponDto couponDto)
+        public async Task<ResponsesDto> Post([FromBody] CouponDto couponDto, CancellationToken cancellationToken)
         {
             try
             {
                 Coupon newCoupon = couponDto.ToEntity();
                 _Db.Coupons.Add(newCoupon);
-                _Db.SaveChanges();
+                await _Db.SaveChangesAsync(cancellationToken);
 
                 if (!string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey) &&
                     Stripe.StripeConfiguration.ApiKey.StartsWith("sk_test_", StringComparison.Ordinal))
@@ -113,7 +121,7 @@ namespace Mango.Service.CouponAPI.Controllers
                         Id = couponDto.CouponCode,
                     };
                     var service = new Stripe.CouponService();
-                    service.Create(options);
+                    await service.CreateAsync(options, cancellationToken: cancellationToken);
                 }
 
                 _response.Result = newCoupon.ToDto();
@@ -129,13 +137,13 @@ namespace Mango.Service.CouponAPI.Controllers
 
         [HttpPut]
         [Authorize(Roles = "ADMIN")]
-        public ResponsesDto Put([FromBody] CouponDto couponDto)
+        public async Task<ResponsesDto> Put([FromBody] CouponDto couponDto, CancellationToken cancellationToken)
         {
             try
             {
                 Coupon coupon = couponDto.ToEntity();
                 _Db.Coupons.Update(coupon);
-                _Db.SaveChanges();
+                await _Db.SaveChangesAsync(cancellationToken);
                 _response.Result = coupon.ToDto();
             }
             catch (Exception ex)
@@ -151,11 +159,11 @@ namespace Mango.Service.CouponAPI.Controllers
         //[Route("{id:int}")]
         [HttpDelete("{id:int}")]
         [Authorize(Roles = "ADMIN")]
-        public ResponsesDto Delete(int id)
+        public async Task<ResponsesDto> Delete(int id, CancellationToken cancellationToken)
         {
             try
             {
-                Coupon? coupon = _Db.Coupons.FirstOrDefault(u => u.CouponId == id);
+                Coupon? coupon = await _Db.Coupons.FirstOrDefaultAsync(u => u.CouponId == id, cancellationToken);
                 if (coupon == null)
                 {
                     _response.IsSuccess = false;
@@ -163,13 +171,13 @@ namespace Mango.Service.CouponAPI.Controllers
                     return _response;
                 }
                 _Db.Coupons.Remove(coupon);
-                _Db.SaveChanges();
+                await _Db.SaveChangesAsync(cancellationToken);
 
                 if (!string.IsNullOrWhiteSpace(Stripe.StripeConfiguration.ApiKey) &&
                     Stripe.StripeConfiguration.ApiKey.StartsWith("sk_test_", StringComparison.Ordinal))
                 {
                     var service = new Stripe.CouponService();
-                    service.Delete(coupon.CouponCode);
+                    await service.DeleteAsync(coupon.CouponCode, cancellationToken: cancellationToken);
                 }
             }
             catch (Exception ex)

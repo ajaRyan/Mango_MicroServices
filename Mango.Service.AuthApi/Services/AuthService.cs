@@ -76,9 +76,13 @@ namespace Mango.Service.AuthApi.Services
 
         public async Task<LoginResponseDto> Login(LoginRequestDto loginRequestDto)
         {
-            //Check Jika ada User dengan Username atau email yang cocok
-            var usernameInput = loginRequestDto.Username.ToLower();
-            var IsValidUser = _dbContext.Users.FirstOrDefault(u => u.UserName.ToLower() == usernameInput || (u.Email != null && u.Email.ToLower() == usernameInput));
+            // Query indexed NormalizedUserName / NormalizedEmail columns asynchronously without change tracking
+            var normalizedInput = (loginRequestDto.Username ?? string.Empty).Trim().ToUpperInvariant();
+            var IsValidUser = await _dbContext.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u =>
+                    u.NormalizedUserName == normalizedInput ||
+                    u.NormalizedEmail == normalizedInput);
             //Jika Tidak ada maka buat Response Login baru dengan user Null dan Tanpa Token
             if(IsValidUser == null)
             {
@@ -136,9 +140,10 @@ namespace Mango.Service.AuthApi.Services
                 return false;
             }
 
-            // Check jika user ada (case-insensitive)
+            // Lookup by indexed NormalizedEmail
+            var normalizedEmail = email.Trim().ToUpperInvariant();
             var user = await _dbContext.Users.FirstOrDefaultAsync(
-                u => u.Email != null && u.Email.ToLower() == email.ToLower());
+                u => u.NormalizedEmail == normalizedEmail);
             if (user != null)
             {
                 var checkRole = await _roleManager.RoleExistsAsync(role);

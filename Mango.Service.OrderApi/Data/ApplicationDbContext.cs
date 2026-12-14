@@ -20,6 +20,9 @@ namespace Mango.Service.OrderApi.Data
             {
                 modelBuilder.HasDefaultSchema("orders");
             }
+
+            modelBuilder.Entity<OrderHeader>()
+                .HasIndex(o => new { o.UserId, o.Status });
         }
     }
 }

@@ -41,7 +41,7 @@ namespace Mango.Service.ShoppingCartApi.Migrations
 
                     b.HasKey("CartDetailsId");
 
-                    b.HasIndex("CartHeaderId");
+                    b.HasIndex("CartHeaderId", "ProductId");
 
                     b.ToTable("CartDetails", "cart");
                 });
@@ -61,6 +61,8 @@ namespace Mango.Service.ShoppingCartApi.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("CartHeaderId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("CartHeaders", "cart");
                 });

@@ -42,6 +42,8 @@ namespace Mango.Service.CouponAPI.Migrations
 
                     b.HasKey("CouponId");
 
+                    b.HasIndex("CouponCode");
+
                     b.ToTable("Coupons", "coupon");
 
                     b.HasData(
