@@ -52,9 +52,20 @@
 					<i class="bi bi-clock" aria-hidden="true"></i>
 					Order will be ready in 30 minutes after placing order. If you place order when restaurant is closed it will be ready next day.
 				</div>
-				<div class="shop-alert shop-alert-info" role="note">
-					<i class="bi bi-credit-card-2-front" aria-hidden="true"></i>
-					Mode demo, jangan masukkan kartu asli. Gunakan 4242 4242 4242 4242, tanggal masa depan, CVC bebas.
+				<div class="shop-alert shop-alert-info" role="note" style="flex-direction: column; align-items: flex-start; gap: 0.75rem;">
+					<div class="d-flex align-items-center gap-2" style="font-weight: 600;">
+						<i class="bi bi-credit-card-2-front" aria-hidden="true"></i>
+						<span>Demo Payment Guide (Stripe Sandbox)</span>
+					</div>
+					<p class="mb-0" style="font-size: 0.875rem;">
+						Mode demo, jangan masukkan kartu asli. Gunakan <strong>4242 4242 4242 4242</strong>, tanggal masa depan, CVC bebas.
+					</p>
+					<ol class="mb-0 ps-3 d-flex flex-column gap-1" style="font-size: 0.875rem;">
+						<li>Fill in your <strong>Name</strong>, <strong>Email</strong>, and <strong>Phone</strong> above, then click <strong>Place Order</strong>.</li>
+						<li>On the Stripe Checkout page, enter test card <code class="tabular-nums">4242 4242 4242 4242</code>, any future expiry (e.g. <code class="tabular-nums">12/30</code>), and any 3-digit CVC (e.g. <code class="tabular-nums">123</code>).</li>
+						<li>Click <strong>Pay</strong> to complete checkout and view your confirmed Order ID.</li>
+						<li>To test a declined card, use <code class="tabular-nums">4000 0000 0000 0002</code> — your cart items will stay saved so you can try again.</li>
+					</ol>
 				</div>
 			</div>
 		</div>
