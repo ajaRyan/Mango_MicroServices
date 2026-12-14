@@ -2,9 +2,30 @@
 @model IEnumerable<ProductDto>
 @{
 	ViewData["Title"] = "Products";
+	var products = Model?.ToList() ?? new List<ProductDto>();
+	var categories = products
+		.Select(p => p.CategoryName)
+		.Where(c => !string.IsNullOrWhiteSpace(c))
+		.Distinct(StringComparer.OrdinalIgnoreCase)
+		.OrderBy(c => c)
+		.ToList();
+	var loadError = ViewBag.LoadError as string;
+	var initialQuery = Context.Request.Query["q"].ToString();
+	var initialCategory = Context.Request.Query["category"].ToString();
+	if (string.IsNullOrWhiteSpace(initialCategory))
+	{
+		initialCategory = "all";
+	}
+	var initialMinPrice = Context.Request.Query["minPrice"].ToString();
+	var initialMaxPrice = Context.Request.Query["maxPrice"].ToString();
+	var initialSort = Context.Request.Query["sort"].ToString();
+	if (string.IsNullOrWhiteSpace(initialSort))
+	{
+		initialSort = "default";
+	}
 }
 
-<div class="shop-card">
+<div class="shop-card" data-filter-scope>
 	<div class="shop-card-header">
 		<h1 class="section-heading" style="font-size: 1.5rem;">PRODUCTS LIST</h1>
 		<a asp-action="ProductCreate" class="btn btn-sm btn-primary">
@@ -12,14 +33,129 @@
 			<span>Create New Product</span>
 		</a>
 	</div>
+
+	@if (products.Count > 0)
+	{
+		<form method="get"
+			  asp-action="ProductIndex"
+			  class="admin-filter-bar"
+			  data-content-filter="products"
+			  data-item-singular="product"
+			  data-item-plural="products"
+			  aria-label="Filter products">
+			<div class="admin-filter-grid">
+				<div class="shop-field">
+					<label for="productSearchInput" class="shop-label">Search</label>
+					<div class="admin-filter-search-wrap">
+						<i class="bi bi-search nav-search-icon" aria-hidden="true"></i>
+						<input type="search"
+							   id="productSearchInput"
+							   name="q"
+							   value="@initialQuery"
+							   class="shop-input"
+							   placeholder="Name, category, or description..."
+							   data-filter-field="q" />
+					</div>
+				</div>
+
+				<div class="shop-field">
+					<label for="productCategoryFilter" class="shop-label">Category</label>
+					<select id="productCategoryFilter"
+							name="category"
+							class="shop-select"
+							data-filter-field="category"
+							data-default-value="all">
+						<option value="all" selected="@(initialCategory.Equals("all", StringComparison.OrdinalIgnoreCase))">All Categories</option>
+						@foreach (var cat in categories)
+						{
+							<option value="@cat" selected="@(initialCategory.Equals(cat, StringComparison.OrdinalIgnoreCase))">@cat</option>
+						}
+					</select>
+				</div>
+
+				<div class="shop-field">
+					<label for="productMinPrice" class="shop-label">Min Price (Rp)</label>
+					<input type="number"
+						   id="productMinPrice"
+						   name="minPrice"
+						   value="@initialMinPrice"
+						   min="0"
+						   step="1000"
+						   inputmode="numeric"
+						   class="shop-input tabular-nums"
+						   placeholder="0"
+						   data-filter-field="minPrice" />
+				</div>
+
+				<div class="shop-field">
+					<label for="productMaxPrice" class="shop-label">Max Price (Rp)</label>
+					<input type="number"
+						   id="productMaxPrice"
+						   name="maxPrice"
+						   value="@initialMaxPrice"
+						   min="0"
+						   step="1000"
+						   inputmode="numeric"
+						   class="shop-input tabular-nums"
+						   placeholder="Any"
+						   data-filter-field="maxPrice" />
+				</div>
+
+				<div class="shop-field">
+					<label for="productSortFilter" class="shop-label">Sort By</label>
+					<select id="productSortFilter"
+							name="sort"
+							class="shop-select"
+							data-filter-field="sort"
+							data-default-value="default">
+						<option value="default" selected="@(initialSort == "default")">Default Order</option>
+						<option value="name_asc" selected="@(initialSort == "name_asc")">Name: A to Z</option>
+						<option value="name_desc" selected="@(initialSort == "name_desc")">Name: Z to A</option>
+						<option value="price_asc" selected="@(initialSort == "price_asc")">Price: Low to High</option>
+						<option value="price_desc" selected="@(initialSort == "price_desc")">Price: High to Low</option>
+						<option value="category_asc" selected="@(initialSort == "category_asc")">Category: A to Z</option>
+					</select>
+				</div>
+			</div>
+
+			<div class="admin-filter-meta">
+				<p class="admin-filter-count tabular-nums" data-filter-count aria-live="polite">
+					Showing @products.Count @(products.Count == 1 ? "product" : "products")
+				</p>
+				<button type="button"
+						class="btn btn-sm btn-outline"
+						data-filter-reset
+						data-filter-reset-inline
+						disabled>
+					<i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+					<span>Reset Filters</span>
+				</button>
+			</div>
+		</form>
+	}
+
 	<div class="shop-card-body">
-		@if (Model == null || !Model.Any())
+		@if (!string.IsNullOrWhiteSpace(loadError))
 		{
-			<div class="text-center text-secondary py-4">No products found.</div>
+			<div class="admin-state-box" role="alert">
+				<i class="bi bi-exclamation-triangle admin-state-icon" aria-hidden="true"></i>
+				<h2 class="admin-state-title">Could not load products</h2>
+				<p class="admin-state-desc">@loadError</p>
+				<a asp-action="ProductIndex" class="btn btn-sm btn-outline">Retry</a>
+			</div>
+		}
+		else if (products.Count == 0)
+		{
+			<div class="admin-state-box">
+				<i class="bi bi-box-seam admin-state-icon" aria-hidden="true"></i>
+				<h2 class="admin-state-title">No products yet</h2>
+				<p class="admin-state-desc">Create your first product to populate the storefront catalog.</p>
+				<a asp-action="ProductCreate" class="btn btn-sm btn-primary">Create New Product</a>
+			</div>
 		}
 		else
 		{
-			<div class="shop-table-wrap">
+			<div class="shop-table-wrap" data-filter-table-wrap>
 				<table class="shop-table">
 					<thead>
 						<tr>
@@ -29,10 +165,16 @@
 							<th class="text-end">Actions</th>
 						</tr>
 					</thead>
-					<tbody>
-						@foreach (var item in Model)
+					<tbody data-filter-tbody>
+						@for (var i = 0; i < products.Count; i++)
 						{
-							<tr>
+							var item = products[i];
+							<tr data-filter-row
+								data-original-index="@i"
+								data-name="@((item.ProductName ?? string.Empty).ToLowerInvariant())"
+								data-category="@(item.CategoryName ?? string.Empty)"
+								data-description="@((item.Description ?? string.Empty).ToLowerInvariant())"
+								data-price="@item.Price.ToString(CultureInfo.InvariantCulture)">
 								<td style="font-weight: 600;">@item.ProductName</td>
 								<td><span class="shop-badge">@item.CategoryName</span></td>
 								<td class="tabular-nums">@item.Price.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</td>
@@ -51,6 +193,17 @@
 					</tbody>
 				</table>
 			</div>
+
+			<div class="admin-state-box" data-filter-empty hidden>
+				<i class="bi bi-funnel admin-state-icon" aria-hidden="true"></i>
+				<h2 class="admin-state-title">No matching products</h2>
+				<p class="admin-state-desc">Try adjusting your search term, category, or price range.</p>
+				<button type="button" class="btn btn-sm btn-outline" data-filter-reset>Reset Filters</button>
+			</div>
 		}
 	</div>
 </div>
+
+@section Scripts {
+	<script src="~/js/content-filter.js" asp-append-version="true"></script>
+}

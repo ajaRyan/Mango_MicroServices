@@ -24,26 +24,22 @@ namespace Mango.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> CouponIndex()
         {
-            List<CouponDto>? coupons = new List<CouponDto>();
-            //Melakukan Request DTO di CouponServices Class
-            //Hasil akan return ke ResponsesDto variable
+            List<CouponDto> coupons = new List<CouponDto>();
             ResponsesDto? response = await _couponServices.GetAllCouponsAsync();
-            //Jika response ada dan success maka store ke variable coupons
             if (response != null && response.IsSuccess)
             {
-                //Ubah ke Sring agar bisa dibaca oleh JsonConvert
                 var Result = Convert.ToString(response.Result);
-                //DeserializeObject untuk ubah string Json ke List Of CouponDto
-                coupons = JsonConvert.DeserializeObject<List<CouponDto>>(Result);
+                coupons = JsonConvert.DeserializeObject<List<CouponDto>>(Result ?? string.Empty) ?? new List<CouponDto>();
             }
             else
             {
-                TempData["Error"] = response?.Message;
-         
-             
+                var errorMessage = string.IsNullOrWhiteSpace(response?.Message)
+                    ? "Unable to load coupons right now. Please try again."
+                    : response.Message;
+                TempData["Error"] = errorMessage;
+                ViewBag.LoadError = errorMessage;
             }
             return View(coupons);
-
         }
         [HttpGet]
         public IActionResult CouponCreate()

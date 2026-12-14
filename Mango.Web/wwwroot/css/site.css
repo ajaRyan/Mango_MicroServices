@@ -891,6 +891,15 @@ textarea {
   background-color: var(--bg-elevated);
 }
 
+.shop-select {
+  cursor: pointer;
+}
+
+.shop-select:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
 .shop-input:disabled,
 .shop-input[readonly] {
   opacity: 0.72;
@@ -1653,4 +1662,94 @@ div.dt-container .dt-paging .dt-paging-button.disabled:hover {
     text-align: left;
     padding: 2.25rem 2.5rem;
   }
+}
+
+/* ==========================================================================
+   Content Management Filter Bar & Table States
+   ========================================================================== */
+.admin-filter-bar {
+  padding: 1.25rem 1.5rem;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.875rem;
+  align-items: end;
+}
+
+@media (min-width: 640px) {
+  .admin-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-filter-grid {
+    grid-template-columns: minmax(220px, 1.6fr) repeat(4, minmax(0, 1fr));
+  }
+}
+
+.admin-filter-bar .shop-input,
+.admin-filter-bar .shop-select {
+  background-color: var(--bg-elevated);
+}
+
+.admin-filter-search-wrap {
+  position: relative;
+}
+
+.admin-filter-search-wrap .shop-input {
+  padding-inline-start: 2.6rem;
+}
+
+.admin-filter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+.admin-filter-count {
+  font-size: 0.875rem;
+  color: var(--fg-secondary);
+  margin: 0;
+}
+
+.admin-state-box {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.admin-state-box[hidden] {
+  display: none;
+}
+
+.admin-state-icon {
+  font-size: 2rem;
+  color: var(--fg-muted);
+}
+
+.admin-state-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.admin-state-desc {
+  margin: 0 0 0.5rem;
+  max-width: 44ch;
+  font-size: 0.9375rem;
+  color: var(--fg-secondary);
 }

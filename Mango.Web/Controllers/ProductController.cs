@@ -20,16 +20,20 @@ namespace Mango.Web.Controllers
         [HttpGet]
         public async Task<IActionResult> ProductIndex()
         {
-            List<ProductDto>? products = new List<ProductDto>();
+            List<ProductDto> products = new List<ProductDto>();
             ResponsesDto? response = await _productService.GetAllProductsAsync();
             if (response != null && response.IsSuccess)
             {
                 var Result = Convert.ToString(response.Result);
-                products = JsonConvert.DeserializeObject<List<ProductDto>>(Result);
+                products = JsonConvert.DeserializeObject<List<ProductDto>>(Result ?? string.Empty) ?? new List<ProductDto>();
             }
             else
             {
-                TempData["Error"] = response?.Message;
+                var errorMessage = string.IsNullOrWhiteSpace(response?.Message)
+                    ? "Unable to load products right now. Please try again."
+                    : response.Message;
+                TempData["Error"] = errorMessage;
+                ViewBag.LoadError = errorMessage;
             }
             return View(products);
         }

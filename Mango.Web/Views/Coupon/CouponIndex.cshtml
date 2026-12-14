@@ -2,9 +2,20 @@
 @model IEnumerable<CouponDto?>
 @{
 	ViewData["Title"] = "Coupons";
+	var coupons = Model?.Where(c => c != null).Select(c => c!).ToList() ?? new List<CouponDto>();
+	var loadError = ViewBag.LoadError as string;
+	var initialQuery = Context.Request.Query["q"].ToString();
+	var initialMinDiscount = Context.Request.Query["minDiscount"].ToString();
+	var initialMaxDiscount = Context.Request.Query["maxDiscount"].ToString();
+	var initialMaxMinOrder = Context.Request.Query["maxMinOrder"].ToString();
+	var initialSort = Context.Request.Query["sort"].ToString();
+	if (string.IsNullOrWhiteSpace(initialSort))
+	{
+		initialSort = "default";
+	}
 }
 
-<div class="shop-card">
+<div class="shop-card" data-filter-scope>
 	<div class="shop-card-header">
 		<h1 class="section-heading" style="font-size: 1.5rem;">COUPONS LIST</h1>
 		<a asp-action="CouponCreate" class="btn btn-sm btn-primary">
@@ -12,14 +23,129 @@
 			<span>Create New Coupon</span>
 		</a>
 	</div>
+
+	@if (coupons.Count > 0)
+	{
+		<form method="get"
+			  asp-action="CouponIndex"
+			  class="admin-filter-bar"
+			  data-content-filter="coupons"
+			  data-item-singular="coupon"
+			  data-item-plural="coupons"
+			  aria-label="Filter coupons">
+			<div class="admin-filter-grid">
+				<div class="shop-field">
+					<label for="couponSearchInput" class="shop-label">Search Code</label>
+					<div class="admin-filter-search-wrap">
+						<i class="bi bi-search nav-search-icon" aria-hidden="true"></i>
+						<input type="search"
+							   id="couponSearchInput"
+							   name="q"
+							   value="@initialQuery"
+							   class="shop-input"
+							   placeholder="Filter by coupon code..."
+							   data-filter-field="q" />
+					</div>
+				</div>
+
+				<div class="shop-field">
+					<label for="couponMinDiscount" class="shop-label">Min Discount (Rp)</label>
+					<input type="number"
+						   id="couponMinDiscount"
+						   name="minDiscount"
+						   value="@initialMinDiscount"
+						   min="0"
+						   step="1000"
+						   inputmode="numeric"
+						   class="shop-input tabular-nums"
+						   placeholder="0"
+						   data-filter-field="minDiscount" />
+				</div>
+
+				<div class="shop-field">
+					<label for="couponMaxDiscount" class="shop-label">Max Discount (Rp)</label>
+					<input type="number"
+						   id="couponMaxDiscount"
+						   name="maxDiscount"
+						   value="@initialMaxDiscount"
+						   min="0"
+						   step="1000"
+						   inputmode="numeric"
+						   class="shop-input tabular-nums"
+						   placeholder="Any"
+						   data-filter-field="maxDiscount" />
+				</div>
+
+				<div class="shop-field">
+					<label for="couponMaxMinOrder" class="shop-label">Max Min. Order (Rp)</label>
+					<input type="number"
+						   id="couponMaxMinOrder"
+						   name="maxMinOrder"
+						   value="@initialMaxMinOrder"
+						   min="0"
+						   step="1000"
+						   inputmode="numeric"
+						   class="shop-input tabular-nums"
+						   placeholder="Any"
+						   data-filter-field="maxMinOrder" />
+				</div>
+
+				<div class="shop-field">
+					<label for="couponSortFilter" class="shop-label">Sort By</label>
+					<select id="couponSortFilter"
+							name="sort"
+							class="shop-select"
+							data-filter-field="sort"
+							data-default-value="default">
+						<option value="default" selected="@(initialSort == "default")">Default Order</option>
+						<option value="code_asc" selected="@(initialSort == "code_asc")">Code: A to Z</option>
+						<option value="code_desc" selected="@(initialSort == "code_desc")">Code: Z to A</option>
+						<option value="discount_desc" selected="@(initialSort == "discount_desc")">Discount: High to Low</option>
+						<option value="discount_asc" selected="@(initialSort == "discount_asc")">Discount: Low to High</option>
+						<option value="min_order_asc" selected="@(initialSort == "min_order_asc")">Min. Order: Low to High</option>
+						<option value="min_order_desc" selected="@(initialSort == "min_order_desc")">Min. Order: High to Low</option>
+					</select>
+				</div>
+			</div>
+
+			<div class="admin-filter-meta">
+				<p class="admin-filter-count tabular-nums" data-filter-count aria-live="polite">
+					Showing @coupons.Count @(coupons.Count == 1 ? "coupon" : "coupons")
+				</p>
+				<button type="button"
+						class="btn btn-sm btn-outline"
+						data-filter-reset
+						data-filter-reset-inline
+						disabled>
+					<i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+					<span>Reset Filters</span>
+				</button>
+			</div>
+		</form>
+	}
+
 	<div class="shop-card-body">
-		@if (Model == null || !Model.Any())
+		@if (!string.IsNullOrWhiteSpace(loadError))
 		{
-			<div class="text-center text-secondary py-4">No coupons found.</div>
+			<div class="admin-state-box" role="alert">
+				<i class="bi bi-exclamation-triangle admin-state-icon" aria-hidden="true"></i>
+				<h2 class="admin-state-title">Could not load coupons</h2>
+				<p class="admin-state-desc">@loadError</p>
+				<a asp-action="CouponIndex" class="btn btn-sm btn-outline">Retry</a>
+			</div>
+		}
+		else if (coupons.Count == 0)
+		{
+			<div class="admin-state-box">
+				<i class="bi bi-ticket-perforated admin-state-icon" aria-hidden="true"></i>
+				<h2 class="admin-state-title">No coupons yet</h2>
+				<p class="admin-state-desc">Create your first coupon to offer discounts at checkout.</p>
+				<a asp-action="CouponCreate" class="btn btn-sm btn-primary">Create New Coupon</a>
+			</div>
 		}
 		else
 		{
-			<div class="shop-table-wrap">
+			<div class="shop-table-wrap" data-filter-table-wrap>
 				<table class="shop-table">
 					<thead>
 						<tr>
@@ -29,13 +155,18 @@
 							<th class="text-end">Actions</th>
 						</tr>
 					</thead>
-					<tbody>
-						@foreach (var item in Model)
+					<tbody data-filter-tbody>
+						@for (var i = 0; i < coupons.Count; i++)
 						{
-							<tr>
+							var item = coupons[i];
+							<tr data-filter-row
+								data-original-index="@i"
+								data-code="@((item.CouponCode ?? string.Empty).ToLowerInvariant())"
+								data-discount="@item.DiscountAmount.ToString(CultureInfo.InvariantCulture)"
+								data-min-order="@item.MinDiscount.ToString(CultureInfo.InvariantCulture)">
 								<td style="font-weight: 600;">@item.CouponCode</td>
-								<td class="tabular-nums">@((item.DiscountAmount).ToString("c", CultureInfo.GetCultureInfo("id-ID")))</td>
-								<td class="tabular-nums">@((item.MinDiscount).ToString("c", CultureInfo.GetCultureInfo("id-ID")))</td>
+								<td class="tabular-nums">@item.DiscountAmount.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</td>
+								<td class="tabular-nums">@item.MinDiscount.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</td>
 								<td class="text-end">
 									<a class="btn btn-icon btn-danger-outline" asp-action="CouponDelete" asp-route-CouponId="@item.CouponId" aria-label="Delete @item.CouponCode">
 										<i class="bi bi-trash3" aria-hidden="true"></i>
@@ -46,6 +177,17 @@
 					</tbody>
 				</table>
 			</div>
+
+			<div class="admin-state-box" data-filter-empty hidden>
+				<i class="bi bi-funnel admin-state-icon" aria-hidden="true"></i>
+				<h2 class="admin-state-title">No matching coupons</h2>
+				<p class="admin-state-desc">Try adjusting your coupon code search, discount range, or minimum order limit.</p>
+				<button type="button" class="btn btn-sm btn-outline" data-filter-reset>Reset Filters</button>
+			</div>
 		}
 	</div>
 </div>
+
+@section Scripts {
+	<script src="~/js/content-filter.js" asp-append-version="true"></script>
+}
