@@ -20,7 +20,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 builder.Services.AddHealthChecks();
-builder.Services.AddOcelot(builder.Configuration);
+builder.Services.AddOcelot(builder.Configuration)
+    .AddDelegatingHandler<ColdStartRetryDelegatingHandler>(true);
 
 var app = builder.Build();
 

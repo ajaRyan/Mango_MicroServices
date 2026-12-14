@@ -413,7 +413,8 @@
 
   ],
   "GlobalConfiguration": {
-    "BaseUrl": "https://localhost:7777"
+    "BaseUrl": "https://localhost:7777",
+    "Timeout": 120
   }
 }
 

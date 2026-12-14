@@ -18,9 +18,14 @@ builder.Services.AddHealthChecks();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<CorrelationIdDelegatingHandler>();
+builder.Services.AddTransient<ColdStartRetryDelegatingHandler>();
 
-builder.Services.AddHttpClient("MangoAPI")
-    .AddHttpMessageHandler<CorrelationIdDelegatingHandler>();
+builder.Services.AddHttpClient("MangoAPI", client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(120);
+    })
+    .AddHttpMessageHandler<CorrelationIdDelegatingHandler>()
+    .AddHttpMessageHandler<ColdStartRetryDelegatingHandler>();
 builder.Services.AddHttpClient<ICouponService, CouponService>();
 builder.Services.AddHttpClient<IAuthService, AuthService>();
 builder.Services.AddHttpClient<IProductService, ProductService>();

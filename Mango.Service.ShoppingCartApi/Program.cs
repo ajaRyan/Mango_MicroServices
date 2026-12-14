@@ -54,14 +54,19 @@ builder.Services.AddDbContext<ApplicationDbContext>(Option =>
 # endregion
 var productApiUrl = builder.Configuration["ServiceUrls:ProductAPI"] ?? "https://localhost:7000";
 var couponApiUrl = builder.Configuration["ServiceUrls:CouponAPI"] ?? "https://localhost:7001";
+builder.Services.AddTransient<ColdStartRetryDelegatingHandler>();
 builder.Services.AddHttpClient("ProductAPI", c =>
 {
     c.BaseAddress = new Uri(productApiUrl);
-}).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>();
+    c.Timeout = TimeSpan.FromSeconds(90);
+}).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>()
+  .AddHttpMessageHandler<ColdStartRetryDelegatingHandler>();
 builder.Services.AddHttpClient("CouponAPI", c =>
 {
     c.BaseAddress = new Uri(couponApiUrl);
-}).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>();
+    c.Timeout = TimeSpan.FromSeconds(90);
+}).AddHttpMessageHandler<BackEndApiAuthenticationHttpClientHandler>()
+  .AddHttpMessageHandler<ColdStartRetryDelegatingHandler>();
 
 
 builder.Services.AddScoped<IProductService, ProductService>();
