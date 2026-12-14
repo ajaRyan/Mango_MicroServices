@@ -1,16 +1,16 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Mango.Service.ShoppingCartApi.Utility;
 
 /// <summary>
 /// Retries transient HTTP failures (502/503/504/408 and connection errors) caused by
-/// Render Free tier cascading cold starts.
+/// Render Free tier cascading cold starts ONLY for safe read methods (GET, HEAD, OPTIONS).
+/// Mutating requests (POST, PUT, DELETE, PATCH) are never retried.
 /// </summary>
-public sealed class ColdStartRetryDelegatingHandler(
-    IHostEnvironment environment,
-    ILogger<ColdStartRetryDelegatingHandler> logger) : DelegatingHandler
+public sealed class ColdStartRetryDelegatingHandler : DelegatingHandler
 {
-    private static readonly TimeSpan[] BackoffDelays =
+    private static readonly TimeSpan[] DefaultBackoffDelays =
     [
         TimeSpan.FromSeconds(2),
         TimeSpan.FromSeconds(4),
@@ -18,30 +18,42 @@ public sealed class ColdStartRetryDelegatingHandler(
         TimeSpan.FromSeconds(12)
     ];
 
+    private readonly IHostEnvironment _environment;
+    private readonly ILogger<ColdStartRetryDelegatingHandler> _logger;
+    private readonly TimeSpan[] _backoffDelays;
+
+    [ActivatorUtilitiesConstructor]
+    public ColdStartRetryDelegatingHandler(
+        IHostEnvironment environment,
+        ILogger<ColdStartRetryDelegatingHandler> logger)
+        : this(environment, logger, DefaultBackoffDelays)
+    {
+    }
+
+    public ColdStartRetryDelegatingHandler(
+        IHostEnvironment environment,
+        ILogger<ColdStartRetryDelegatingHandler> logger,
+        TimeSpan[] backoffDelays)
+    {
+        _environment = environment;
+        _logger = logger;
+        _backoffDelays = backoffDelays;
+    }
+
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
-        if (environment.IsEnvironment("Testing"))
+        if (_environment.IsEnvironment("Testing") || !IsSafeRetryMethod(request.Method))
         {
             return await base.SendAsync(request, cancellationToken);
         }
 
-        byte[]? bodyBytes = null;
-        string? contentType = null;
-        if (request.Content is not null)
-        {
-            bodyBytes = await request.Content.ReadAsByteArrayAsync(cancellationToken);
-            contentType = request.Content.Headers.ContentType?.ToString();
-        }
-
-        var maxRetries = request.Method == HttpMethod.Get || request.Method == HttpMethod.Head
-            ? BackoffDelays.Length
-            : 3;
+        var maxRetries = _backoffDelays.Length;
 
         for (var attempt = 0; ; attempt++)
         {
-            using var attemptRequest = CloneRequest(request, bodyBytes, contentType);
+            using var attemptRequest = CloneSafeRequest(request);
             try
             {
                 var response = await base.SendAsync(attemptRequest, cancellationToken);
@@ -50,7 +62,7 @@ public sealed class ColdStartRetryDelegatingHandler(
                     return response;
                 }
 
-                logger.LogWarning(
+                _logger.LogWarning(
                     "Cold-start retry {Attempt}/{MaxRetries} for {Method} {Uri} after HTTP {StatusCode}.",
                     attempt + 1,
                     maxRetries,
@@ -65,7 +77,7 @@ public sealed class ColdStartRetryDelegatingHandler(
                 !cancellationToken.IsCancellationRequested &&
                 (ex is HttpRequestException || ex is TaskCanceledException))
             {
-                logger.LogWarning(
+                _logger.LogWarning(
                     ex,
                     "Cold-start retry {Attempt}/{MaxRetries} for {Method} {Uri} after transient error.",
                     attempt + 1,
@@ -74,9 +86,14 @@ public sealed class ColdStartRetryDelegatingHandler(
                     request.RequestUri);
             }
 
-            await Task.Delay(BackoffDelays[attempt], cancellationToken);
+            await Task.Delay(_backoffDelays[attempt], cancellationToken);
         }
     }
+
+    private static bool IsSafeRetryMethod(HttpMethod method) =>
+        method == HttpMethod.Get ||
+        method == HttpMethod.Head ||
+        method == HttpMethod.Options;
 
     private static bool IsTransientStatusCode(HttpStatusCode statusCode) =>
         statusCode is HttpStatusCode.BadGateway
@@ -84,7 +101,7 @@ public sealed class ColdStartRetryDelegatingHandler(
             or HttpStatusCode.GatewayTimeout
             or HttpStatusCode.RequestTimeout;
 
-    private static HttpRequestMessage CloneRequest(HttpRequestMessage source, byte[]? bodyBytes, string? contentType)
+    private static HttpRequestMessage CloneSafeRequest(HttpRequestMessage source)
     {
         var clone = new HttpRequestMessage(source.Method, source.RequestUri)
         {
@@ -95,16 +112,6 @@ public sealed class ColdStartRetryDelegatingHandler(
         foreach (var header in source.Headers)
         {
             clone.Headers.TryAddWithoutValidation(header.Key, header.Value);
-        }
-
-        if (bodyBytes is not null)
-        {
-            var content = new ByteArrayContent(bodyBytes);
-            if (!string.IsNullOrWhiteSpace(contentType))
-            {
-                content.Headers.TryAddWithoutValidation("Content-Type", contentType);
-            }
-            clone.Content = content;
         }
 
         return clone;
