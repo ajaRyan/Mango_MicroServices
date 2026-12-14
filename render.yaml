@@ -1,0 +1,170 @@
+# Render Blueprint for Mango_MicroServices (Free Tier + Neon PostgreSQL + Cloudinary)
+# All secrets use `sync: false` and must be entered in the Render Dashboard.
+# autoDeploy is disabled so nothing deploys automatically without explicit approval.
+
+services:
+  - type: web
+    name: mango-auth
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    dockerfilePath: ./Mango.Service.AuthApi/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: ApiSetting__JwtOptions__Secret
+        sync: false
+      - key: InternalApi__Key
+        sync: false
+      - key: AdminBootstrap__Email
+        sync: false
+      - key: AdminBootstrap__Password
+        sync: false
+      - key: AdminBootstrap__Name
+        value: Super Admin
+
+  - type: web
+    name: mango-product
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    dockerfilePath: ./Mango.Service.ProductApi/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: ApiSetting__Secret
+        sync: false
+      - key: Cloudinary__CloudName
+        sync: false
+      - key: Cloudinary__ApiKey
+        sync: false
+      - key: Cloudinary__ApiSecret
+        sync: false
+      - key: Cloudinary__Folder
+        value: mango/products
+
+  - type: web
+    name: mango-coupon
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    dockerfilePath: ./Mango.Service.CouponAPI/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: ApiSetting__Secret
+        sync: false
+      - key: Stripe__SecretKey
+        sync: false
+
+  - type: web
+    name: mango-cart
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    dockerfilePath: ./Mango.Service.ShoppingCartApi/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: ApiSetting__Secret
+        sync: false
+      - key: ServiceUrls__ProductAPI
+        sync: false
+      - key: ServiceUrls__CouponAPI
+        sync: false
+
+  - type: web
+    name: mango-order
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    dockerfilePath: ./Mango.Service.OrderApi/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: ApiSetting__Secret
+        sync: false
+      - key: Stripe__SecretKey
+        sync: false
+      - key: ServiceUrls__ProductAPI
+        sync: false
+      - key: ServiceUrls__CouponAPI
+        sync: false
+      - key: ServiceUrls__ShoppingCartAPI
+        sync: false
+
+  - type: web
+    name: mango-gateway
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    dockerfilePath: ./Mango.GateAwaySolution/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ApiSetting__Secret
+        sync: false
+      - key: Gateway__PublicBaseUrl
+        sync: false
+      - key: DownstreamServices__ProductApi
+        sync: false
+      - key: DownstreamServices__CouponApi
+        sync: false
+      - key: DownstreamServices__ShoppingCartApi
+        sync: false
+      - key: DownstreamServices__OrderApi
+        sync: false
+
+  - type: web
+    name: mango-web
+    runtime: docker
+    plan: free
+    autoDeploy: false
+    dockerfilePath: ./Mango.Web/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DataProtectionConnection
+        sync: false
+      - key: InternalApi__Key
+        sync: false
+      - key: AppSettings__PublicBaseUrl
+        sync: false
+      - key: ServiceUrl__AuthApi
+        sync: false
+      - key: ServiceUrl__CouponApi
+        sync: false
+      - key: ServiceUrl__ProductApi
+        sync: false
+      - key: ServiceUrl__ShoppingCartApi
+        sync: false
+      - key: ServiceUrl__OrderApi
+        sync: false
+      - key: Authentication__Facebook__AppId
+        sync: false
+      - key: Authentication__Facebook__AppSecret
+        sync: false

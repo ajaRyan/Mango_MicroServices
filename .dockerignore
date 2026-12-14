@@ -1,0 +1,16 @@
+**/.git
+**/.gitignore
+**/.vs
+**/.vscode
+**/.agents
+**/bin
+**/obj
+**/out
+**/TestResults
+**/*.user
+**/*.suo
+**/*.md
+.env
+.env.*
+Mango.IntegrationTests/
+Mango.Service.ProductApi/wwwroot/ProductImages/
