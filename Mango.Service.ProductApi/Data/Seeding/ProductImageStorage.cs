@@ -1,30 +1,22 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Mango.Service.ProductApi.Services;
 
 namespace Mango.Service.ProductApi.Data.Seeding;
 
 public sealed record StoredProductImage(string ImageLocalPath, string ImageUrl);
 
 /// <summary>
-/// Downloads product images to wwwroot/ProductImages and builds local paths and public URLs.
+/// Uploads seeded product images to Cloudinary when configured, or falls back to remote HTTPS URLs.
 /// </summary>
 public sealed partial class ProductImageStorage
 {
-    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".jpg", ".jpeg", ".png", ".webp", ".gif"
-    };
+    private readonly IProductImageService _imageService;
 
-    private readonly HttpClient _httpClient;
-    private readonly string _contentRootPath;
-    private readonly string _publicBaseUrl;
-
-    public ProductImageStorage(HttpClient httpClient, string contentRootPath, string publicBaseUrl)
+    public ProductImageStorage(IProductImageService imageService)
     {
-        _httpClient = httpClient;
-        _contentRootPath = contentRootPath;
-        _publicBaseUrl = publicBaseUrl.TrimEnd('/');
+        _imageService = imageService;
     }
 
     public async Task<StoredProductImage?> DownloadAndSaveAsync(
@@ -39,42 +31,21 @@ public sealed partial class ProductImageStorage
             return null;
         }
 
-        var imagesDir = Path.Combine(_contentRootPath, "wwwroot", "ProductImages");
-        Directory.CreateDirectory(imagesDir);
-
         foreach (var url in candidateUrls)
         {
-            var ext = ResolveExtension(url);
-            var fileName = BuildDeterministicFileName(productTitle, url, ext);
-            var relativePath = Path.Combine("wwwroot", "ProductImages", fileName);
-            var fullPath = Path.Combine(_contentRootPath, relativePath);
-
-            if (!File.Exists(fullPath))
+            if (_imageService.IsConfigured)
             {
-                try
+                var publicId = BuildDeterministicPublicId(productTitle, url);
+                var uploaded = await _imageService.UploadFromUrlAsync(url, publicId, cancellationToken);
+                if (uploaded is not null)
                 {
-                    using var response = await _httpClient.GetAsync(url, cancellationToken);
-                    if (!response.IsSuccessStatusCode)
-                    {
-                        continue;
-                    }
-
-                    var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-                    if (bytes.Length == 0)
-                    {
-                        continue;
-                    }
-
-                    await File.WriteAllBytesAsync(fullPath, bytes, cancellationToken);
-                }
-                catch (HttpRequestException)
-                {
-                    continue;
+                    return new StoredProductImage(uploaded.PublicId, uploaded.SecureUrl);
                 }
             }
-
-            var imageUrl = $"{_publicBaseUrl}/ProductImages/{fileName}";
-            return new StoredProductImage(relativePath, imageUrl);
+            else if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+            {
+                return new StoredProductImage(string.Empty, url);
+            }
         }
 
         return null;
@@ -102,21 +73,7 @@ public sealed partial class ProductImageStorage
         return urls;
     }
 
-    private static string ResolveExtension(string url)
-    {
-        if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
-        {
-            var ext = Path.GetExtension(uri.AbsolutePath);
-            if (!string.IsNullOrWhiteSpace(ext) && AllowedExtensions.Contains(ext))
-            {
-                return ext.ToLowerInvariant();
-            }
-        }
-
-        return ".webp";
-    }
-
-    private static string BuildDeterministicFileName(string title, string url, string extension)
+    private static string BuildDeterministicPublicId(string title, string url)
     {
         var slug = NonAlphanumericRegex().Replace(title.ToLowerInvariant(), "-").Trim('-');
         if (slug.Length > 40)
@@ -130,7 +87,7 @@ public sealed partial class ProductImageStorage
 
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(url));
         var shortHash = Convert.ToHexString(hashBytes)[..8].ToLowerInvariant();
-        return $"dummy-{slug}-{shortHash}{extension}";
+        return $"dummy-{slug}-{shortHash}";
     }
 
     [GeneratedRegex("[^a-z0-9]+")]

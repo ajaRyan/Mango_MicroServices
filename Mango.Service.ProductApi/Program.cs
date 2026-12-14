@@ -122,11 +122,11 @@ async Task RunDummyProductSeederAsync()
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<ProductDummySeeder>>();
-    var baseUrl = builder.Configuration["SeedSettings:ProductApiBaseUrl"] ?? "https://localhost:7000";
+    var imageService = scope.ServiceProvider.GetRequiredService<IProductImageService>();
 
     using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
     var fetcher = new DummyJsonProductFetcher(httpClient);
-    var imageStorage = new ProductImageStorage(httpClient, app.Environment.ContentRootPath, baseUrl);
+    var imageStorage = new ProductImageStorage(imageService);
     var seeder = new ProductDummySeeder(dbContext, fetcher, imageStorage, logger);
 
     var result = await seeder.SeedAsync();

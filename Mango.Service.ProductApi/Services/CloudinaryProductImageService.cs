@@ -90,6 +90,47 @@ public sealed class CloudinaryProductImageService : IProductImageService
         return new UploadedProductImage(result.SecureUrl.ToString(), result.PublicId);
     }
 
+    public async Task<UploadedProductImage?> UploadFromUrlAsync(
+        string imageUrl,
+        string publicId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_cloudinary is null || string.IsNullOrWhiteSpace(imageUrl))
+        {
+            return null;
+        }
+
+        try
+        {
+            var uploadParams = new ImageUploadParams
+            {
+                File = new FileDescription(imageUrl),
+                Folder = _folder,
+                PublicId = publicId,
+                Overwrite = true,
+                UniqueFilename = false,
+                UseFilename = false
+            };
+
+            var result = await _cloudinary.UploadAsync(uploadParams, cancellationToken);
+            if (result.Error is not null || result.SecureUrl is null)
+            {
+                _logger.LogWarning(
+                    "Cloudinary URL upload failed for {PublicId}: {Error}",
+                    publicId,
+                    result.Error?.Message ?? "No secure URL returned.");
+                return null;
+            }
+
+            return new UploadedProductImage(result.SecureUrl.ToString(), result.PublicId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Unexpected error uploading remote image {PublicId} to Cloudinary", publicId);
+            return null;
+        }
+    }
+
     public async Task DeleteAsync(string? publicId, CancellationToken cancellationToken = default)
     {
         if (_cloudinary is null || string.IsNullOrWhiteSpace(publicId))
@@ -121,3 +162,4 @@ public sealed class CloudinaryProductImageService : IProductImageService
         }
     }
 }
+
