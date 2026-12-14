@@ -54,48 +54,6 @@ namespace Mango.Service.ProductApi.Migrations
                     b.HasKey("ProductId");
 
                     b.ToTable("Products", "product");
-
-                    b.HasData(
-                        new
-                        {
-                            ProductId = 1,
-                            CategoryName = "Appetizer",
-                            Description = " Quisque vel lacus ac magna, vehicula sagittis ut non lacus.<br/> Vestibulum arcu turpis, maximus malesuada neque. Phasellus commodo cursus pretium.",
-                            ImageLocalPath = "",
-                            ImageUrl = "https://placehold.co/603x403",
-                            Price = 15.0,
-                            ProductName = "Samosa"
-                        },
-                        new
-                        {
-                            ProductId = 2,
-                            CategoryName = "Appetizer",
-                            Description = " Quisque vel lacus ac magna, vehicula sagittis ut non lacus.<br/> Vestibulum arcu turpis, maximus malesuada neque. Phasellus commodo cursus pretium.",
-                            ImageLocalPath = "",
-                            ImageUrl = "https://placehold.co/602x402",
-                            Price = 13.99,
-                            ProductName = "Paneer Tikka"
-                        },
-                        new
-                        {
-                            ProductId = 3,
-                            CategoryName = "Dessert",
-                            Description = " Quisque vel lacus ac magna, vehicula sagittis ut non lacus.<br/> Vestibulum arcu turpis, maximus malesuada neque. Phasellus commodo cursus pretium.",
-                            ImageLocalPath = "",
-                            ImageUrl = "https://placehold.co/601x401",
-                            Price = 10.99,
-                            ProductName = "Sweet Pie"
-                        },
-                        new
-                        {
-                            ProductId = 4,
-                            CategoryName = "Entree",
-                            Description = " Quisque vel lacus ac magna, vehicula sagittis ut non lacus.<br/> Vestibulum arcu turpis, maximus malesuada neque. Phasellus commodo cursus pretium.",
-                            ImageLocalPath = "",
-                            ImageUrl = "https://placehold.co/600x400",
-                            Price = 15.0,
-                            ProductName = "Pav Bhaji"
-                        });
                 });
 #pragma warning restore 612, 618
         }

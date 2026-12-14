@@ -31,11 +31,22 @@ public sealed class ProductDummySeeder
         _logger = logger;
     }
 
+    private const int MaxProductThreshold = 100;
+
     public async Task<SeedResult> SeedAsync(CancellationToken cancellationToken = default)
     {
         if (_dbContext.Database.GetPendingMigrations().Any())
         {
             await _dbContext.Database.MigrateAsync(cancellationToken);
+        }
+
+        var existingCount = await _dbContext.Products.CountAsync(cancellationToken);
+        if (existingCount > MaxProductThreshold)
+        {
+            _logger.LogInformation(
+                "Skipping product seeding because database already has {ExistingCount} products (> {Threshold}).",
+                existingCount, MaxProductThreshold);
+            return new SeedResult(0, 0, 0, existingCount);
         }
 
         var items = await _fetcher.FetchAsync(cancellationToken: cancellationToken);
