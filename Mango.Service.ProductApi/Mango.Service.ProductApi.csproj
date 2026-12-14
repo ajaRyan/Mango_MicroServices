@@ -19,6 +19,9 @@
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
 
+		<!-- Image Storage -->
+		<PackageReference Include="CloudinaryDotNet" Version="1.*" />
+
 		<!-- Swagger -->
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
 	</ItemGroup>

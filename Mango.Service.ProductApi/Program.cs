@@ -3,6 +3,7 @@ using Mango.Service.ProductApi.Data;
 using Mango.Service.ProductApi.Data.Seeding;
 using Mango.Service.ProductApi.Extention;
 using Mango.Service.ProductApi.Middleware;
+using Mango.Service.ProductApi.Services;
 using Mango.Service.ProductApi.Utility;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(Option =>
 });
 # endregion
 
+builder.Services.AddSingleton<IProductImageService, CloudinaryProductImageService>();
 builder.AddAuthentication();
 
 var app = builder.Build();

@@ -2,6 +2,7 @@
 using Mango.Service.ProductApi.Data;
 using Mango.Service.ProductApi.Models;
 using Mango.Service.ProductApi.Models.DTO;
+using Mango.Service.ProductApi.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,11 +13,13 @@ namespace Mango.Service.ProductApi.Controllers
     public class ProductController : Controller
     {
         private readonly ApplicationDbContext _Db;
+        private readonly IProductImageService _imageService;
         private readonly ResponsesDto _Response;
-        public ProductController(ApplicationDbContext db)
+        public ProductController(ApplicationDbContext db, IProductImageService imageService)
         {
             _Response = new ResponsesDto();
             _Db = db;
+            _imageService = imageService;
         }
         [HttpGet]
         public ResponsesDto GetAllProducts()
@@ -61,7 +64,7 @@ namespace Mango.Service.ProductApi.Controllers
 
         [HttpPut]
         [Authorize(Roles = "ADMIN")]
-        public ResponsesDto UpdateProduct(ProductDto productDto)
+        public async Task<ResponsesDto> UpdateProduct(ProductDto productDto, CancellationToken cancellationToken)
         {
             try
             {
@@ -70,40 +73,25 @@ namespace Mango.Service.ProductApi.Controllers
                 {
                     try
                     {
-                        if (!string.IsNullOrEmpty(product.ImageLocalPath))
+                        var previousPublicId = product.ImageLocalPath;
+                        var uploaded = await _imageService.UploadAsync(productDto.Image, product.ProductId, cancellationToken);
+                        product.ImageUrl = uploaded.SecureUrl;
+                        product.ImageLocalPath = uploaded.PublicId;
+
+                        if (!string.IsNullOrWhiteSpace(previousPublicId))
                         {
-                            var OldPath = Path.Combine(Directory.GetCurrentDirectory(), product.ImageLocalPath);
-                            if (System.IO.File.Exists(OldPath))
-                            {
-                                System.IO.File.Delete(OldPath);
-                            }
+                            await _imageService.DeleteAsync(previousPublicId, cancellationToken);
                         }
-
-                        var fileName = product.ProductId.ToString() + Path.GetExtension(productDto.Image.FileName);
-                        string filePath = Path.Combine("wwwroot", "ProductImages", fileName);
-                        var fileDirectory = Path.Combine(Directory.GetCurrentDirectory(), filePath);
-                        Directory.CreateDirectory(Path.GetDirectoryName(fileDirectory)!);
-
-                        using (var stream = new FileStream(fileDirectory, FileMode.Create))
-                        {
-                            productDto.Image.CopyTo(stream);
-                        }
-
-                        var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}";
-                        product.ImageUrl = baseUrl + "/ProductImages/" + fileName;
-                        product.ImageLocalPath = filePath;
                     }
-                    catch (IOException ex)
+                    catch (Exception ex)
                     {
                         _Response.IsSuccess = false;
-                        _Response.Message = "Product updated but failed to update image file: " + ex.Message;
+                        _Response.Message = "Product updated failed while uploading image to Cloudinary: " + ex.Message;
                         return _Response;
                     }
-
-
                 }
                 _Db.Products.Update(product);
-                _Db.SaveChanges();
+                await _Db.SaveChangesAsync(cancellationToken);
                 _Response.Result = product.ToDto();
                 return _Response;
 
@@ -119,37 +107,27 @@ namespace Mango.Service.ProductApi.Controllers
 
         [HttpPost]
         [Authorize(Roles = "ADMIN")]
-        public ResponsesDto CreateProduct(ProductDto productDto)
+        public async Task<ResponsesDto> CreateProduct(ProductDto productDto, CancellationToken cancellationToken)
         {
             try
             {
                 Product newProduct = productDto.ToEntity();
                 _Db.Products.Add(newProduct);
-                _Db.SaveChanges();
-                _Response.Result = newProduct.ToDto();
+                await _Db.SaveChangesAsync(cancellationToken);
 
                 if (productDto.Image != null)
                 {
-                    var fileName = newProduct.ProductId.ToString() + Path.GetExtension(productDto.Image.FileName);
-                    string filePath = Path.Combine("wwwroot", "ProductImages", fileName);
-                    var fileDirectory = Path.Combine(Directory.GetCurrentDirectory(), filePath);
-                    Directory.CreateDirectory(Path.GetDirectoryName(fileDirectory)!);
-
-                    using (var stream = new FileStream(fileDirectory, FileMode.Create))
-                    {
-                        productDto.Image.CopyTo(stream);
-                    }
-
-                    var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}";
-                    newProduct.ImageUrl = baseUrl + "/ProductImages/" + fileName;
-                    newProduct.ImageLocalPath = filePath;
+                    var uploaded = await _imageService.UploadAsync(productDto.Image, newProduct.ProductId, cancellationToken);
+                    newProduct.ImageUrl = uploaded.SecureUrl;
+                    newProduct.ImageLocalPath = uploaded.PublicId;
                 }
                 else
                 {
                     newProduct.ImageUrl = "https://placehold.co/603x403";
                 }
                 _Db.Products.Update(newProduct);
-                _Db.SaveChanges();
+                await _Db.SaveChangesAsync(cancellationToken);
+                _Response.Result = newProduct.ToDto();
             }
             catch (Exception ex)
             {
@@ -162,7 +140,7 @@ namespace Mango.Service.ProductApi.Controllers
 
         [HttpDelete("{id:int}")]
         [Authorize(Roles = "ADMIN")]
-        public ResponsesDto DeleteProduct(int id)
+        public async Task<ResponsesDto> DeleteProduct(int id, CancellationToken cancellationToken)
         {
             try
             {
@@ -173,26 +151,14 @@ namespace Mango.Service.ProductApi.Controllers
                     _Response.Message = "Product not found.";
                     return _Response;
                 }
-                try
+
+                if (!string.IsNullOrWhiteSpace(product.ImageLocalPath))
                 {
-                    if (!string.IsNullOrEmpty(product.ImageLocalPath))
-                    {
-                        var filePath = Path.Combine(Directory.GetCurrentDirectory(), product.ImageLocalPath);
-                        if (System.IO.File.Exists(filePath))
-                        {
-                            System.IO.File.Delete(filePath);
-                        }
-                    }
-                }
-                catch (IOException ex)
-                {
-                    _Response.IsSuccess = false;
-                    _Response.Message = "Product deleted but failed to delete image file: " + ex.Message;
-                    return _Response;
+                    await _imageService.DeleteAsync(product.ImageLocalPath, cancellationToken);
                 }
 
                 _Db.Products.Remove(product);
-                _Db.SaveChanges();
+                await _Db.SaveChangesAsync(cancellationToken);
                 return _Response;
             }
             catch (Exception ex)
