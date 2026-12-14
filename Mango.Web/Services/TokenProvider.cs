@@ -28,8 +28,21 @@ namespace Mango.Web.Services
 
         public void SetToken(string token)
         {
+            var httpContext = _httpContextAccessor.HttpContext;
+            if (httpContext == null)
+            {
+                return;
+            }
+
             //Add Token ke Coockies dengan key SD.TokenProvider
-            _httpContextAccessor.HttpContext.Response.Cookies.Append(SD.TokenProvider, token);
+            httpContext.Response.Cookies.Append(SD.TokenProvider, token, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = httpContext.Request.IsHttps,
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true,
+                Expires = DateTimeOffset.UtcNow.AddMinutes(30)
+            });
         }
     }
 }

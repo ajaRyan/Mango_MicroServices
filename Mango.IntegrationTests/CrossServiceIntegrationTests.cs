@@ -295,6 +295,7 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
     public async Task ExternalLogin_AutoProvisionsCustomerAndReusesAccount()
     {
         var authClient = _cluster.AuthFactory.CreateClient();
+        authClient.DefaultRequestHeaders.Add("X-Internal-Api-Key", MangoTestCluster.TestInternalApiKey);
         var email = $"oauth-{Guid.NewGuid():N}@mango.test";
 
         var googleResp = await authClient.PostAsJsonAsync("/api/auth/external-login", new
@@ -970,14 +971,19 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         });
         Assert.Equal(HttpStatusCode.OK, regResp.StatusCode);
 
-        var assignResp = await authClient.PostAsJsonAsync("/api/auth/assignRole", new
+        using var assignReq = new HttpRequestMessage(HttpMethod.Post, "/api/auth/assignRole")
         {
-            email,
-            name,
-            phoneNumber = "08123456789",
-            password,
-            role
-        });
+            Content = JsonContent.Create(new
+            {
+                email,
+                name,
+                phoneNumber = "08123456789",
+                password,
+                role
+            })
+        };
+        assignReq.Headers.Add("X-Internal-Api-Key", MangoTestCluster.TestInternalApiKey);
+        var assignResp = await authClient.SendAsync(assignReq);
         Assert.Equal(HttpStatusCode.OK, assignResp.StatusCode);
 
         var loginResp = await authClient.PostAsJsonAsync("/api/auth/login", new
@@ -993,5 +999,29 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         var userId = result.GetProperty("user").GetProperty("id").GetString()!;
         var token = result.GetProperty("token").GetString()!;
         return (userId, token);
+    }
+
+    [Fact]
+    public async Task PublicAuthEndpoints_WithoutInternalKeyOrAdminJwt_RejectPrivilegedCalls()
+    {
+        using var publicAuthClient = _cluster.AuthFactory.CreateClient();
+
+        // 1. Unauthenticated /api/auth/assignRole must return 403 Forbidden
+        var assignResp = await publicAuthClient.PostAsJsonAsync("/api/auth/assignRole", new
+        {
+            email = "anyone@mango.local",
+            role = "ADMIN"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, assignResp.StatusCode);
+
+        // 2. Unauthenticated /api/auth/external-login must return 403 Forbidden
+        var externalResp = await publicAuthClient.PostAsJsonAsync("/api/auth/external-login", new
+        {
+            provider = "Facebook",
+            providerKey = "forged-key",
+            email = "admin@mango.com",
+            name = "Attacker"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, externalResp.StatusCode);
     }
 }

@@ -4,9 +4,13 @@ using Mango.Service.AuthApi.Services;
 using Mango.Service.AuthApi.Services.IServices;
 using Mango.Service.AuthApi.Utility;
 using Mango.Service.CouponAPI.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,12 +40,44 @@ builder.Services.Configure<JwtOption>(builder.Configuration.GetSection("ApiSetti
 
 builder.Services.AddIdentity<ApplicationUser,IdentityRole>().AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
 
+var jwtSecret = builder.Configuration["ApiSetting:JwtOptions:Secret"];
+var jwtIssuer = builder.Configuration["ApiSetting:JwtOptions:Issuer"];
+var jwtAudience = builder.Configuration["ApiSetting:JwtOptions:Audience"];
+if (!string.IsNullOrWhiteSpace(jwtSecret))
+{
+    builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    }).AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(jwtSecret)),
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience
+        };
+    });
+}
+builder.Services.AddAuthorization();
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddScoped<IAuthService,AuthService>();
 builder.Services.AddScoped<IJwtTokenGenerator,JwtTokenGenerator>();
 builder.Services.AddEndpointsApiExplorer();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseMiddleware<CorrelationIdMiddleware>();
 
 // Configure the HTTP request pipeline.
@@ -56,6 +92,7 @@ if (!app.Environment.IsEnvironment("Testing"))
     app.UseHttpsRedirection();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseHealthChecks("/health", new HealthCheckOptions
@@ -101,9 +138,14 @@ void applyMigrations()
         dbContext.Database.Migrate();
     }
 
-    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-    SeedData(roleManager, userManager).GetAwaiter().GetResult();
+    var enableDemoSeed = app.Environment.IsDevelopment() ||
+        app.Configuration.GetValue<bool>("SeedSettings:EnableDemoSeed");
+    if (enableDemoSeed)
+    {
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        SeedData(roleManager, userManager).GetAwaiter().GetResult();
+    }
 }
 
 async Task SeedData(RoleManager<IdentityRole> roleManager, UserManager<ApplicationUser> userManager)
@@ -117,8 +159,18 @@ async Task SeedData(RoleManager<IdentityRole> roleManager, UserManager<Applicati
         }
     }
 
+    var adminPassword = app.Configuration["SeedSettings:AdminPassword"]
+        ?? (app.Environment.IsDevelopment() ? "Admin123*" : null);
+    var customerPassword = app.Configuration["SeedSettings:CustomerPassword"]
+        ?? (app.Environment.IsDevelopment() ? "Customer123*" : null);
+
+    if (string.IsNullOrWhiteSpace(adminPassword))
+    {
+        return;
+    }
+
     // 1. Super Admin Account
-    var adminEmail = "admin@mango.com";
+    var adminEmail = app.Configuration["SeedSettings:AdminEmail"] ?? "admin@mango.com";
     var adminUser = await userManager.FindByEmailAsync(adminEmail);
     if (adminUser == null)
     {
@@ -132,7 +184,7 @@ async Task SeedData(RoleManager<IdentityRole> roleManager, UserManager<Applicati
             PhoneNumber = "081234567890",
             EmailConfirmed = true
         };
-        var createResult = await userManager.CreateAsync(adminUser, "Admin123*");
+        var createResult = await userManager.CreateAsync(adminUser, adminPassword);
         if (createResult.Succeeded)
         {
             await userManager.AddToRoleAsync(adminUser, "ADMIN");
@@ -141,6 +193,11 @@ async Task SeedData(RoleManager<IdentityRole> roleManager, UserManager<Applicati
     else if (!await userManager.IsInRoleAsync(adminUser, "ADMIN"))
     {
         await userManager.AddToRoleAsync(adminUser, "ADMIN");
+    }
+
+    if (string.IsNullOrWhiteSpace(customerPassword))
+    {
+        return;
     }
 
     // 2. Customer 1 Account
@@ -158,7 +215,7 @@ async Task SeedData(RoleManager<IdentityRole> roleManager, UserManager<Applicati
             PhoneNumber = "081234567891",
             EmailConfirmed = true
         };
-        var createResult = await userManager.CreateAsync(customer1User, "Customer123*");
+        var createResult = await userManager.CreateAsync(customer1User, customerPassword);
         if (createResult.Succeeded)
         {
             await userManager.AddToRoleAsync(customer1User, "CUSTOMER");
@@ -184,7 +241,7 @@ async Task SeedData(RoleManager<IdentityRole> roleManager, UserManager<Applicati
             PhoneNumber = "081234567892",
             EmailConfirmed = true
         };
-        var createResult = await userManager.CreateAsync(customer2User, "Customer123*");
+        var createResult = await userManager.CreateAsync(customer2User, customerPassword);
         if (createResult.Succeeded)
         {
             await userManager.AddToRoleAsync(customer2User, "CUSTOMER");

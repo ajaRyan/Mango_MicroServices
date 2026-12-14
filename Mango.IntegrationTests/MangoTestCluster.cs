@@ -26,6 +26,7 @@ namespace Mango.IntegrationTests;
 public sealed class MangoTestCluster : IAsyncLifetime
 {
     public const string TestJwtSecret = "TestOnly_Mango_JWT_Signing_Key_For_Integration_Suite_AtLeast_32Bytes!";
+    public const string TestInternalApiKey = "TestOnly_Mango_Internal_Api_Key_For_Integration_Suite_AtLeast_32Bytes!";
     public const string TestIssuer = "Mango-auth-API";
     public const string TestAudience = "Mango-Client";
 
@@ -47,7 +48,8 @@ public sealed class MangoTestCluster : IAsyncLifetime
             {
                 ["ApiSetting:JwtOptions:Secret"] = TestJwtSecret,
                 ["ApiSetting:JwtOptions:Issuer"] = TestIssuer,
-                ["ApiSetting:JwtOptions:Audience"] = TestAudience
+                ["ApiSetting:JwtOptions:Audience"] = TestAudience,
+                ["InternalApi:Key"] = TestInternalApiKey
             });
 
         ProductFactory = CreateDbServiceFactory<Mango.Service.ProductApi.ProductApiEntryPoint, ProductDbContext>(
@@ -133,7 +135,8 @@ public sealed class MangoTestCluster : IAsyncLifetime
                     ["ServiceUrl:CouponApi"] = "http://localhost:7777",
                     ["ServiceUrl:ProductApi"] = "http://localhost:7777",
                     ["ServiceUrl:ShoppingCartApi"] = "http://localhost:7777",
-                    ["ServiceUrl:OrderApi"] = "http://localhost:7777"
+                    ["ServiceUrl:OrderApi"] = "http://localhost:7777",
+                    ["InternalApi:Key"] = TestInternalApiKey
                 };
                 foreach (var kv in webSettings)
                 {

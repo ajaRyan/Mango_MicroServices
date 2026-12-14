@@ -2,6 +2,8 @@
 using Mango.Service.AuthApi.Services.IServices;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Mango.Service.AuthApi.Controllers
 {
@@ -9,13 +11,41 @@ namespace Mango.Service.AuthApi.Controllers
     [ApiController]
     public class AuthenticationController : ControllerBase
     {
+        private const string InternalApiKeyHeader = "X-Internal-Api-Key";
         private readonly IAuthService _authService;
+        private readonly IConfiguration _configuration;
         private readonly ResponsesDto _responsesDto;
 
-        public AuthenticationController(IAuthService authService)
+        public AuthenticationController(IAuthService authService, IConfiguration configuration)
         {
             _authService = authService;
+            _configuration = configuration;
             _responsesDto = new();
+        }
+
+        private bool HasValidInternalApiKey()
+        {
+            var configuredKey = _configuration["InternalApi:Key"];
+            if (string.IsNullOrWhiteSpace(configuredKey))
+            {
+                return false;
+            }
+
+            if (!Request.Headers.TryGetValue(InternalApiKeyHeader, out var providedValues))
+            {
+                return false;
+            }
+
+            var providedKey = providedValues.ToString();
+            if (string.IsNullOrWhiteSpace(providedKey))
+            {
+                return false;
+            }
+
+            var expectedBytes = Encoding.UTF8.GetBytes(configuredKey);
+            var providedBytes = Encoding.UTF8.GetBytes(providedKey);
+            return expectedBytes.Length == providedBytes.Length &&
+                   CryptographicOperations.FixedTimeEquals(expectedBytes, providedBytes);
         }
 
         /// <summary>
@@ -62,6 +92,13 @@ namespace Mango.Service.AuthApi.Controllers
         [HttpPost("external-login")]
         public async Task<IActionResult> ExternalLogin([FromBody] ExternalLoginRequestDto externalLoginRequestDto)
         {
+            if (!HasValidInternalApiKey())
+            {
+                _responsesDto.IsSuccess = false;
+                _responsesDto.Message = "Forbidden: external login requires a valid internal service key.";
+                return StatusCode(StatusCodes.Status403Forbidden, _responsesDto);
+            }
+
             var loginResponse = await _authService.ExternalLogin(externalLoginRequestDto);
             if (loginResponse.User == null)
             {
@@ -79,6 +116,15 @@ namespace Mango.Service.AuthApi.Controllers
         [HttpPost("assignRole")]
         public async Task<IActionResult> AssignRole([FromBody] RegistrationRequestDto model)
         {
+            // Protect role assignment on public URLs: require either an ADMIN JWT or the shared internal service key
+            var isAdminCaller = User.Identity?.IsAuthenticated == true && User.IsInRole("ADMIN");
+            if (!isAdminCaller && !HasValidInternalApiKey())
+            {
+                _responsesDto.IsSuccess = false;
+                _responsesDto.Message = "Forbidden: role assignment requires ADMIN authorization or a valid internal service key.";
+                return StatusCode(StatusCodes.Status403Forbidden, _responsesDto);
+            }
+
             //Asign Role ke user dengan Email yang sesuai dengan method AssignRole di AuthService
             var roleName = string.IsNullOrWhiteSpace(model.Role) ? "CUSTOMER" : model.Role.Trim().ToUpperInvariant();
             var assignRoleResult = await _authService.AssignRole(model.Email, roleName);

@@ -17,14 +17,16 @@ namespace Mango.Web.Services
     {
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ITokenProvider _tokenProvider;
+        private readonly IConfiguration _configuration;
         /// <summary>
         /// Initializes a new instance of the <see cref="BaseService"/> class.
         /// </summary>
         /// <param name="httpClientFactory">Factory used to create named <see cref="HttpClient"/> instances.</param>
-        public BaseService(IHttpClientFactory httpClientFactory, ITokenProvider tokenProvider)
+        public BaseService(IHttpClientFactory httpClientFactory, ITokenProvider tokenProvider, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
             _tokenProvider = tokenProvider;
+            _configuration = configuration;
         }
 
         /// <summary>
@@ -92,6 +94,15 @@ namespace Mango.Web.Services
 
                     // Mengisi Target Url kemana request akan dikirim
                     message.RequestUri = new Uri(requestDto.Url);
+
+                // Attach internal service key only for server-to-server AuthApi calls
+                var internalApiKey = _configuration["InternalApi:Key"];
+                if (!string.IsNullOrWhiteSpace(internalApiKey) &&
+                    !string.IsNullOrWhiteSpace(SD.AuthApiBase) &&
+                    requestDto.Url.StartsWith(SD.AuthApiBase, StringComparison.OrdinalIgnoreCase))
+                {
+                    message.Headers.Add("X-Internal-Api-Key", internalApiKey);
+                }
 
               
 

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 
 namespace Mango.Web.Controllers
 {
+    [Authorize(Roles = SD.RoleAdmin)]
     public class CouponController : Controller
     {
         private readonly ICouponService _couponServices;

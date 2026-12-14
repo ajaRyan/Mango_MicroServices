@@ -6,6 +6,7 @@ using Mango.Service.ShoppingCartApi.Services;
 using Mango.Service.ShoppingCartApi.Services.IServices;
 using Mango.Service.ShoppingCartApi.Utility;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using System.Text.Json;
@@ -71,8 +72,16 @@ builder.Services.AddScoped<BackEndApiAuthenticationHttpClientHandler>();
 
 builder.AddAuthentication();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseMiddleware<CorrelationIdMiddleware>();
 
 // Configure the HTTP request pipeline.

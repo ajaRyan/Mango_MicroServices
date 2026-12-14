@@ -1,11 +1,14 @@
 ﻿
 using Mango.Web.Models;
 using Mango.Web.Services.IServices;
+using Mango.Web.Utility;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 
 namespace Mango.Web.Controllers
 {
+    [Authorize(Roles = SD.RoleAdmin)]
     public class ProductController : Controller
     {
         private readonly IProductService _productService;
@@ -56,9 +59,9 @@ namespace Mango.Web.Controllers
         }
 
         [HttpGet]
-        public IActionResult ProductDelete(int ProductId)
+        public async Task<IActionResult> ProductDelete(int ProductId)
         {
-            ResponsesDto? response = _productService.GetProductByIdAsync(ProductId).Result;
+            ResponsesDto? response = await _productService.GetProductByIdAsync(ProductId);
             if (response != null && response.IsSuccess)
             {
                 var Result = Convert.ToString(response.Result);
@@ -87,11 +90,11 @@ namespace Mango.Web.Controllers
             return View(model);
         }
         [HttpGet]
-        public IActionResult ProductEdit(int ProductId)
+        public async Task<IActionResult> ProductEdit(int ProductId)
         {
             if (ModelState.IsValid)
             {
-                ResponsesDto? response = _productService.GetProductByIdAsync(ProductId).Result;
+                ResponsesDto? response = await _productService.GetProductByIdAsync(ProductId);
                 if (response != null && response.IsSuccess)
                 {
                     var Result = Convert.ToString(response.Result);

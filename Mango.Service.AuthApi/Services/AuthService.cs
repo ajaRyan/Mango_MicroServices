@@ -55,6 +55,11 @@ namespace Mango.Service.AuthApi.Services
                 //Jika Pendaftaran Berhasil
                 if (result.Succeeded)
                 {
+                    if (!await _roleManager.RoleExistsAsync("CUSTOMER"))
+                    {
+                        await _roleManager.CreateAsync(new IdentityRole("CUSTOMER"));
+                    }
+                    await _userManager.AddToRoleAsync(user, "CUSTOMER");
                     return "";
                 }
                 else

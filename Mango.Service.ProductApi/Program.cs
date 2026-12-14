@@ -6,6 +6,7 @@ using Mango.Service.ProductApi.Middleware;
 using Mango.Service.ProductApi.Services;
 using Mango.Service.ProductApi.Utility;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using System.Text.Json;
@@ -55,8 +56,16 @@ builder.Services.AddDbContext<ApplicationDbContext>(Option =>
 builder.Services.AddSingleton<IProductImageService, CloudinaryProductImageService>();
 builder.AddAuthentication();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseMiddleware<CorrelationIdMiddleware>();
 
 // Configure the HTTP request pipeline.

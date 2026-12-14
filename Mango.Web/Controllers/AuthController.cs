@@ -61,55 +61,36 @@ namespace Mango.Web.Controllers
         [HttpGet]
         public IActionResult Register()
         {
-            //Membuat List baru untuk menampung Role
+            // Public self-registration is restricted to Customer role for security
             List<SelectListItem> ListRole = new()
             {
-                //Isi text dan value pair dari list
-                new() { Text = SD.RoleAdmin, Value = SD.RoleAdmin },
                 new() { Text = SD.RoleCustomer, Value = SD.RoleCustomer }
             };
-            //Simpan ListRole ke ViewBag dan akses di View Register dengan viewbag.ListRole
             ViewBag.ListRole = ListRole;
             return View();
         }
         [HttpPost]
         public async Task<IActionResult> Register(RegistrationRequestDto obj)
         {
+            // Enforce CUSTOMER role on public self-registration (AuthService.Register assigns CUSTOMER)
+            obj.Role = SD.RoleCustomer;
 
             //Register User
             ResponsesDto register = await _authService.RegisterAsync(obj);
             //Jika Berhasil
             if (register != null && register.IsSuccess)
             {
-                //Check Jika Input Role Di isi/Tidak
-                //Jika tidak
-                if (obj.Role == null)
-                {
-                    //Otomatis jadi Customer
-                    obj.Role = SD.RoleCustomer;
-                }
-                //Register User baru dengan Role nya
-                ResponsesDto? AssignRole = await _authService.AssignRoleAsync(obj);
-                //Jika Success
-                if (AssignRole != null && AssignRole.IsSuccess)
-                {
-                    TempData["Success"] = "Registration Successful";
-                    return RedirectToAction(nameof(Login));
-                }
-
+                TempData["Success"] = "Registration Successful";
+                return RedirectToAction(nameof(Login));
             }
             else
             {
-                TempData["Error"] = register.Message;
-                //Membuat List baru untuk menampung Role
+                TempData["Error"] = register?.Message ?? "Registration failed.";
                 List<SelectListItem> ListRole = new()
-                {  //Isi text dan value pair dari list
-                    new() { Text = SD.RoleAdmin, Value = SD.RoleAdmin },
+                {
                     new() { Text = SD.RoleCustomer, Value = SD.RoleCustomer }
                 };
-                //Simpan ListRole ke ViewBag dan akses di View Register dengan viewbag.ListRole
                 ViewBag.ListRole = ListRole;
-                
             }
             return View(obj);
         }

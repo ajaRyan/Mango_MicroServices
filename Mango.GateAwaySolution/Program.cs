@@ -1,6 +1,7 @@
 using Mango.GateAwaySolution.Extention;
 using Mango.GateAwaySolution.Middleware;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
 using System.Text.Json;
@@ -10,11 +11,20 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddAuthentication();
 
 builder.Configuration.AddJsonFile("ocelot.json", optional: false, reloadOnChange: true);
+ApplyDownstreamServiceOverrides(builder.Configuration);
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddHealthChecks();
 builder.Services.AddOcelot(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseMiddleware<CorrelationIdMiddleware>();
 
 app.UseHealthChecks("/health", new HealthCheckOptions
@@ -53,6 +63,52 @@ app.MapWhen(
 
 await app.UseOcelot();
 await app.RunAsync();
+
+static void ApplyDownstreamServiceOverrides(IConfigurationBuilder configBuilder)
+{
+    var tempConfig = configBuilder.Build();
+    var portToServiceKey = new Dictionary<int, string>
+    {
+        [7000] = "DownstreamServices:ProductApi",
+        [7001] = "DownstreamServices:CouponApi",
+        [7003] = "DownstreamServices:ShoppingCartApi",
+        [7004] = "DownstreamServices:OrderApi"
+    };
+
+    var overrides = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+
+    var publicBaseUrl = tempConfig["Gateway:PublicBaseUrl"];
+    if (!string.IsNullOrWhiteSpace(publicBaseUrl))
+    {
+        overrides["GlobalConfiguration:BaseUrl"] = publicBaseUrl.TrimEnd('/');
+    }
+
+    var routesSection = tempConfig.GetSection("Routes");
+    foreach (var route in routesSection.GetChildren())
+    {
+        var portValue = route.GetValue<int?>("DownstreamHostAndPorts:0:Port");
+        if (portValue is null || !portToServiceKey.TryGetValue(portValue.Value, out var serviceKey))
+        {
+            continue;
+        }
+
+        var targetUrl = tempConfig[serviceKey];
+        if (string.IsNullOrWhiteSpace(targetUrl) || !Uri.TryCreate(targetUrl.Trim(), UriKind.Absolute, out var uri))
+        {
+            continue;
+        }
+
+        var routePrefix = $"Routes:{route.Key}";
+        overrides[$"{routePrefix}:DownstreamScheme"] = uri.Scheme;
+        overrides[$"{routePrefix}:DownstreamHostAndPorts:0:Host"] = uri.Host;
+        overrides[$"{routePrefix}:DownstreamHostAndPorts:0:Port"] = uri.Port.ToString();
+    }
+
+    if (overrides.Count > 0)
+    {
+        configBuilder.AddInMemoryCollection(overrides);
+    }
+}
 
 namespace Mango.GateAwaySolution
 {
