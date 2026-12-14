@@ -352,19 +352,45 @@ namespace Mango.Service.OrderApi.Controllers
                     Mode = "payment",
                 };
 
+                // Look up product images from ProductApi so Stripe Checkout displays product thumbnails
+                Dictionary<int, string> productImagesById = new();
+                try
+                {
+                    var products = await _productService.GetProducts();
+                    foreach (var p in products)
+                    {
+                        if (!string.IsNullOrWhiteSpace(p.ImageUrl) &&
+                            Uri.TryCreate(p.ImageUrl, UriKind.Absolute, out var imgUri) &&
+                            (imgUri.Scheme == Uri.UriSchemeHttps || imgUri.Scheme == Uri.UriSchemeHttp))
+                        {
+                            productImagesById[p.ProductId] = p.ImageUrl;
+                        }
+                    }
+                }
+                catch
+                {
+                    // Non-fatal: Stripe Checkout still works without thumbnails
+                }
+
                 // Build Stripe LineItems exclusively from database OrderDetails
                 foreach (var item in orderHeader.OrderDetails)
                 {
+                    var productData = new SessionLineItemPriceDataProductDataOptions
+                    {
+                        Name = item.ProductName,
+                    };
+                    if (productImagesById.TryGetValue(item.ProductId, out var imageUrl))
+                    {
+                        productData.Images = new List<string> { imageUrl };
+                    }
+
                     var sessionLineItem = new SessionLineItemOptions
                     {
                         PriceData = new SessionLineItemPriceDataOptions
                         {
                             UnitAmount = (long)Math.Round(item.ProductPrice * 100),
                             Currency = "usd",
-                            ProductData = new SessionLineItemPriceDataProductDataOptions
-                            {
-                                Name = item.ProductName,
-                            }
+                            ProductData = productData
                         },
                         Quantity = item.Count
                     };

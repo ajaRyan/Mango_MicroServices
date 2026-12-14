@@ -14,19 +14,19 @@
 
 				<div class="shop-field">
 					<label asp-for="Email" class="shop-label">Email</label>
-					<input asp-for="Email" class="shop-input" placeholder="Email..." autocomplete="email" />
+					<input asp-for="Email" type="email" class="shop-input" placeholder="Email address..." autocomplete="email" />
 					<span asp-validation-for="Email" class="field-validation-error"></span>
 				</div>
 
 				<div class="shop-field">
-					<label asp-for="Name" class="shop-label">Name</label>
+					<label asp-for="Name" class="shop-label">Full Name</label>
 					<input asp-for="Name" class="shop-input" placeholder="Full name..." autocomplete="name" />
 					<span asp-validation-for="Name" class="field-validation-error"></span>
 				</div>
 
 				<div class="shop-field">
 					<label asp-for="PhoneNumber" class="shop-label">Phone Number</label>
-					<input asp-for="PhoneNumber" class="shop-input" placeholder="Phone number..." autocomplete="tel" />
+					<input asp-for="PhoneNumber" type="tel" class="shop-input" placeholder="Phone number..." autocomplete="tel" />
 					<span asp-validation-for="PhoneNumber" class="field-validation-error"></span>
 				</div>
 

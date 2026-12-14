@@ -38,18 +38,18 @@
 			</div>
 			<div class="shop-card-body d-flex flex-column gap-4">
 				<div class="shop-field">
-					<label asp-for="CartHeader.Name" class="shop-label">Name</label>
-					<input asp-for="CartHeader.Name" placeholder="Full name..." class="shop-input" />
+					<label asp-for="CartHeader.Name" class="shop-label">Full Name</label>
+					<input asp-for="CartHeader.Name" placeholder="Full name..." class="shop-input" autocomplete="name" />
 					<span asp-validation-for="CartHeader.Name" class="field-validation-error"></span>
 				</div>
 				<div class="shop-field">
 					<label asp-for="CartHeader.Email" class="shop-label">Email</label>
-					<input asp-for="CartHeader.Email" placeholder="Email address..." class="shop-input" />
+					<input asp-for="CartHeader.Email" type="email" placeholder="Email address..." class="shop-input" autocomplete="email" />
 					<span asp-validation-for="CartHeader.Email" class="field-validation-error"></span>
 				</div>
 				<div class="shop-field">
-					<label asp-for="CartHeader.Phone" class="shop-label">Phone</label>
-					<input asp-for="CartHeader.Phone" placeholder="Phone number..." class="shop-input" />
+					<label asp-for="CartHeader.Phone" class="shop-label">Phone Number</label>
+					<input asp-for="CartHeader.Phone" type="tel" placeholder="Phone number..." class="shop-input" autocomplete="tel" />
 					<span asp-validation-for="CartHeader.Phone" class="field-validation-error"></span>
 				</div>
 				<div class="shop-alert shop-alert-info">

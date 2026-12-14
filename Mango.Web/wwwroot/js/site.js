@@ -29,6 +29,20 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         };
 
+        let scrollTimer = null;
+        let lastScrollY = window.scrollY;
+        const desktopMq = window.matchMedia('(min-width: 1024px)');
+
+        const isAnySheetOpen = () => Array.from(sheets).some((sheet) => !sheet.hidden);
+
+        const expandFloatingNav = () => {
+            if (scrollTimer) {
+                clearTimeout(scrollTimer);
+                scrollTimer = null;
+            }
+            floatingNav.classList.remove('is-scrolling');
+        };
+
         const closeAllSheets = () => {
             sheets.forEach((sheet) => {
                 sheet.hidden = true;
@@ -48,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!targetSheet) return;
 
             btn.addEventListener('click', () => {
+                expandFloatingNav();
                 const isAlreadyOpen = !targetSheet.hidden;
                 closeAllSheets();
                 if (!isAlreadyOpen) {
@@ -66,14 +81,48 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
+        // Collapse to the current active icon while scrolling, expand when idle
+        window.addEventListener('scroll', () => {
+            if (desktopMq.matches || isAnySheetOpen()) {
+                expandFloatingNav();
+                lastScrollY = window.scrollY;
+                return;
+            }
+
+            const currentY = window.scrollY;
+            if (!floatingNav.classList.contains('is-scrolling') && Math.abs(currentY - lastScrollY) < 4) {
+                return;
+            }
+            lastScrollY = currentY;
+
+            floatingNav.classList.add('is-scrolling');
+            if (scrollTimer) {
+                clearTimeout(scrollTimer);
+            }
+            scrollTimer = setTimeout(() => {
+                floatingNav.classList.remove('is-scrolling');
+                scrollTimer = null;
+            }, 450);
+        }, { passive: true });
+
+        // Tapping the collapsed active icon or tabbing into the nav expands all icons immediately
+        floatingNav.addEventListener('click', (e) => {
+            if (floatingNav.classList.contains('is-scrolling')) {
+                e.preventDefault();
+                e.stopPropagation();
+                expandFloatingNav();
+            }
+        }, true);
+
+        floatingNav.addEventListener('focusin', expandFloatingNav);
+
         if (sheetBackdrop) {
             sheetBackdrop.addEventListener('click', closeAllSheets);
         }
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                const anyOpen = Array.from(sheets).some((sheet) => !sheet.hidden);
-                if (anyOpen) {
+                if (isAnySheetOpen()) {
                     closeAllSheets();
                 }
             }
