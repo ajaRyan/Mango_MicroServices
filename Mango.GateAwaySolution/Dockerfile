@@ -17,3 +17,4 @@ EXPOSE 8080
 USER app
 
 ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://+:${PORT:-8080} exec dotnet Mango.GateAwaySolution.dll"]
+

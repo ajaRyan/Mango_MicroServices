@@ -68,10 +68,10 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 app.UseMiddleware<CorrelationIdMiddleware>();
 
-// Configure the HTTP request pipeline.
+// Serve OpenAPI JSON spec for Gateway Swagger aggregation (backend itself is internal-only)
+app.UseSwagger();
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
     app.UseSwaggerUI();
 }
 

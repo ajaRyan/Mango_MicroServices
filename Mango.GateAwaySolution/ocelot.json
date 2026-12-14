@@ -2,9 +2,35 @@
 
   //"CouponApi": "https://localhost:7001",
   //"ProductApi": "https://localhost:7000",
+  //"AuthApi": "https://localhost:7002",
   //"ShoppingCartApi": "https://localhost:7003",
   //"OrderApi": "https://localhost:7004",
   "Routes": [
+    {
+      //Auth Route (only public login & register; external-login and assignRole are intentionally NOT exposed)
+      "UpstreamHttpMethod": [ "POST" ],
+      "UpstreamPathTemplate": "/api/auth/login",
+      "DownstreamPathTemplate": "/api/auth/login",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7002
+        }
+      ]
+    },
+    {
+      "UpstreamHttpMethod": [ "POST" ],
+      "UpstreamPathTemplate": "/api/auth/register",
+      "DownstreamPathTemplate": "/api/auth/register",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7002
+        }
+      ]
+    },
     {
       //Product Route
 
@@ -71,6 +97,9 @@
       //Coupon Route
 
       //Get All
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
       "UpstreamHttpMethod": [ "GET" ],
       "UpstreamPathTemplate": "/api/Coupon",
       "DownstreamPathTemplate": "/api/couponApi",
@@ -84,6 +113,9 @@
     },
     {
       //Get By Id
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
       "UpstreamHttpMethod": [ "GET" ],
       "UpstreamPathTemplate": "/api/Coupon/{id}",
       "DownstreamPathTemplate": "/api/couponApi/{id}",

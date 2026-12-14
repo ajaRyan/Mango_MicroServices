@@ -2,6 +2,7 @@
 using Mango.Service.AuthApi.Services.IServices;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -56,6 +57,7 @@ namespace Mango.Service.AuthApi.Controllers
         /// <returns>Success response (200 OK) if user, otherwise returns error response (400 Bad Request).</returns>
         /// registration is successful; otherwise, returns a 400 Bad Request with error details.</returns>
         [HttpPost("register")]
+        [EnableRateLimiting("auth-endpoints")]
         public async Task<IActionResult> Register([FromBody]RegistrationRequestDto registrationRequestDto)
         {
             //Call method register
@@ -72,6 +74,7 @@ namespace Mango.Service.AuthApi.Controllers
         }           
 
         [HttpPost("login")]
+        [EnableRateLimiting("auth-endpoints")]
         public async Task<IActionResult> Login([FromBody] LoginRequestDto loginRequestDto)
         {
             var loginResponse = await _authService.Login(loginRequestDto);

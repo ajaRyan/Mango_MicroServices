@@ -112,16 +112,20 @@ public sealed class MangoTestCluster : IAsyncLifetime
                 });
                 builder.ConfigureServices(services =>
                 {
-                    services.AddSingleton(new DownstreamHandlerMap(new Dictionary<int, Func<HttpMessageHandler>>
+                    var handlerMap = new DownstreamHandlerMap(new Dictionary<int, Func<HttpMessageHandler>>
                     {
                         [7000] = () => ProductFactory.Server.CreateHandler(),
                         [7001] = () => CouponFactory.Server.CreateHandler(),
+                        [7002] = () => AuthFactory.Server.CreateHandler(),
                         [7003] = () => CartFactory.Server.CreateHandler(),
                         [7004] = () => OrderFactory.Server.CreateHandler()
-                    }));
+                    });
+                    services.AddSingleton(handlerMap);
                     services.AddSingleton(CorrelationHops);
                     services.RemoveAll<IMessageInvokerPool>();
                     services.AddSingleton<IMessageInvokerPool, InMemoryMessageInvokerPool>();
+                    services.AddHttpClient("SwaggerDownstream")
+                        .ConfigurePrimaryHttpMessageHandler(() => new PortRoutingTestHandler(handlerMap));
                 });
             });
 
@@ -249,6 +253,25 @@ public sealed class MangoTestCluster : IAsyncLifetime
         }
 
         public void Clear() { }
+    }
+
+    private sealed class PortRoutingTestHandler(DownstreamHandlerMap map) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var port = request.RequestUri?.Port ?? -1;
+            var factory = map.Resolve(port)
+                ?? throw new InvalidOperationException($"No in-memory server registered for Swagger downstream port {port}.");
+
+            if (request.RequestUri is not null && request.RequestUri.Scheme == "https")
+            {
+                var ub = new UriBuilder(request.RequestUri) { Scheme = "http" };
+                request.RequestUri = ub.Uri;
+            }
+
+            using var invoker = new HttpMessageInvoker(factory(), disposeHandler: true);
+            return invoker.SendAsync(request, cancellationToken);
+        }
     }
 
     private sealed class TraceRecordingHandler : DelegatingHandler

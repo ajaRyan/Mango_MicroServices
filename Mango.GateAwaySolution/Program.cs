@@ -1,10 +1,13 @@
 using Mango.GateAwaySolution.Extention;
 using Mango.GateAwaySolution.Middleware;
+using Mango.GateAwaySolution.Services;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
 using System.Text.Json;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +22,56 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
+
+var authPermitLimit = builder.Configuration.GetValue<int?>("RateLimiting:AuthPermitLimit")
+    ?? (builder.Environment.IsEnvironment("Testing") ? 1000 : 10);
+var authWindowSeconds = builder.Configuration.GetValue<int?>("RateLimiting:AuthWindowSeconds") ?? 60;
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+        }
+        await context.HttpContext.Response.WriteAsync(
+            JsonSerializer.Serialize(new { isSuccess = false, message = "Too many authentication requests. Please try again later." }),
+            token);
+    };
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+    {
+        var path = httpContext.Request.Path.Value ?? string.Empty;
+        var isAuthEndpoint =
+            path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase) ||
+            path.Equals("/api/auth/register", StringComparison.OrdinalIgnoreCase);
+
+        if (!isAuthEndpoint)
+        {
+            return RateLimitPartition.GetNoLimiter("non-auth");
+        }
+
+        var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter($"auth:{clientIp}", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = authPermitLimit,
+            Window = TimeSpan.FromSeconds(authWindowSeconds),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        });
+    });
+});
+
+builder.Services.AddTransient<ColdStartRetryDelegatingHandler>();
+builder.Services.AddHttpClient("SwaggerDownstream", client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(60);
+    })
+    .AddHttpMessageHandler<ColdStartRetryDelegatingHandler>();
+builder.Services.AddSingleton<GatewaySwaggerAggregator>();
+
 builder.Services.AddHealthChecks();
 builder.Services.AddOcelot(builder.Configuration)
     .AddDelegatingHandler<ColdStartRetryDelegatingHandler>(true);
@@ -27,6 +80,7 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseRateLimiter();
 
 app.UseHealthChecks("/health", new HealthCheckOptions
 {
@@ -58,8 +112,29 @@ app.MapWhen(
         {
             service = "Mango.GateAwaySolution",
             status = "Running",
-            health = "/health"
+            health = "/health",
+            swagger = "/swagger"
         }));
+    }));
+
+app.MapWhen(
+    ctx => ctx.Request.Path.Equals("/swagger/v1/swagger.json", StringComparison.OrdinalIgnoreCase),
+    branch => branch.Run(async ctx =>
+    {
+        var aggregator = ctx.RequestServices.GetRequiredService<GatewaySwaggerAggregator>();
+        var json = await aggregator.BuildUnifiedOpenApiJsonAsync(ctx.RequestAborted);
+        ctx.Response.ContentType = "application/json";
+        await ctx.Response.WriteAsync(json, ctx.RequestAborted);
+    }));
+
+app.MapWhen(
+    ctx => ctx.Request.Path.StartsWithSegments("/swagger", StringComparison.OrdinalIgnoreCase),
+    branch => branch.UseSwaggerUI(options =>
+    {
+        options.RoutePrefix = "swagger";
+        options.DocumentTitle = "Mango MicroServices — Unified API Gateway";
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Mango Unified API v1");
+        options.EnablePersistAuthorization();
     }));
 
 await app.UseOcelot();
@@ -72,13 +147,14 @@ static void ApplyDownstreamServiceOverrides(IConfigurationBuilder configBuilder)
     {
         [7000] = "DownstreamServices:ProductApi",
         [7001] = "DownstreamServices:CouponApi",
+        [7002] = "DownstreamServices:AuthApi",
         [7003] = "DownstreamServices:ShoppingCartApi",
         [7004] = "DownstreamServices:OrderApi"
     };
 
     var overrides = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
-    var publicBaseUrl = NormalizeServiceUrl(tempConfig["Gateway:PublicBaseUrl"]);
+    var publicBaseUrl = tempConfig["Gateway:PublicBaseUrl"];
     if (!string.IsNullOrWhiteSpace(publicBaseUrl))
     {
         overrides["GlobalConfiguration:BaseUrl"] = publicBaseUrl.TrimEnd('/');
@@ -93,8 +169,8 @@ static void ApplyDownstreamServiceOverrides(IConfigurationBuilder configBuilder)
             continue;
         }
 
-        var targetUrl = NormalizeServiceUrl(tempConfig[serviceKey]);
-        if (string.IsNullOrWhiteSpace(targetUrl) || !Uri.TryCreate(targetUrl, UriKind.Absolute, out var uri))
+        var targetUrl = tempConfig[serviceKey];
+        if (string.IsNullOrWhiteSpace(targetUrl) || !Uri.TryCreate(targetUrl.Trim(), UriKind.Absolute, out var uri))
         {
             continue;
         }
@@ -109,16 +185,6 @@ static void ApplyDownstreamServiceOverrides(IConfigurationBuilder configBuilder)
     {
         configBuilder.AddInMemoryCollection(overrides);
     }
-}
-
-static string? NormalizeServiceUrl(string? raw)
-{
-    if (string.IsNullOrWhiteSpace(raw))
-    {
-        return null;
-    }
-    var trimmed = raw.Trim().TrimEnd('/');
-    return trimmed.Contains("://", StringComparison.Ordinal) ? trimmed : $"https://{trimmed}";
 }
 
 namespace Mango.GateAwaySolution

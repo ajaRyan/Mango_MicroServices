@@ -52,16 +52,9 @@ builder.Services.AddDbContext<ApplicationDbContext>(Option =>
         });
 });
 # endregion
-static string NormalizeServiceUrl(string? raw, string fallback)
-{
-    if (string.IsNullOrWhiteSpace(raw)) return fallback;
-    var trimmed = raw.Trim().TrimEnd('/');
-    return trimmed.Contains("://", StringComparison.Ordinal) ? trimmed : $"https://{trimmed}";
-}
-
-var productApiUrl = NormalizeServiceUrl(builder.Configuration["ServiceUrls:ProductAPI"], "https://localhost:7000");
-var couponApiUrl = NormalizeServiceUrl(builder.Configuration["ServiceUrls:CouponAPI"], "https://localhost:7001");
-var shoppingCartApiUrl = NormalizeServiceUrl(builder.Configuration["ServiceUrls:ShoppingCartAPI"], "https://localhost:7003");
+var productApiUrl = builder.Configuration["ServiceUrls:ProductAPI"] ?? "https://localhost:7000";
+var couponApiUrl = builder.Configuration["ServiceUrls:CouponAPI"] ?? "https://localhost:7001";
+var shoppingCartApiUrl = builder.Configuration["ServiceUrls:ShoppingCartAPI"] ?? "https://localhost:7003";
 builder.Services.AddTransient<ColdStartRetryDelegatingHandler>();
 builder.Services.AddHttpClient("ProductAPI", c =>
 {
@@ -103,10 +96,10 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 app.UseMiddleware<CorrelationIdMiddleware>();
 
-// Configure the HTTP request pipeline.
+// Serve OpenAPI JSON spec for Gateway Swagger aggregation (backend itself is internal-only)
+app.UseSwagger();
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
     app.UseSwaggerUI();
 }
 Stripe.StripeConfiguration.ApiKey =
