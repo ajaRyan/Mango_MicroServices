@@ -1010,6 +1010,9 @@ public sealed class CrossServiceIntegrationTests : IClassFixture<MangoTestCluste
         var assignResp = await publicAuthClient.PostAsJsonAsync("/api/auth/assignRole", new
         {
             email = "anyone@mango.local",
+            name = "Anyone",
+            phoneNumber = "08123456789",
+            password = "Password#1234",
             role = "ADMIN"
         });
         Assert.Equal(HttpStatusCode.Forbidden, assignResp.StatusCode);
