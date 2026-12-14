@@ -112,12 +112,11 @@ namespace Mango.Service.ProductApi.Controllers
             try
             {
                 Product newProduct = productDto.ToEntity();
-                _Db.Products.Add(newProduct);
-                await _Db.SaveChangesAsync(cancellationToken);
 
                 if (productDto.Image != null)
                 {
-                    var uploaded = await _imageService.UploadAsync(productDto.Image, newProduct.ProductId, cancellationToken);
+                    // Upload to Cloudinary BEFORE saving to DB so failed uploads never leave orphan rows without images
+                    var uploaded = await _imageService.UploadAsync(productDto.Image, 0, cancellationToken);
                     newProduct.ImageUrl = uploaded.SecureUrl;
                     newProduct.ImageLocalPath = uploaded.PublicId;
                 }
@@ -125,7 +124,8 @@ namespace Mango.Service.ProductApi.Controllers
                 {
                     newProduct.ImageUrl = "https://placehold.co/603x403";
                 }
-                _Db.Products.Update(newProduct);
+
+                _Db.Products.Add(newProduct);
                 await _Db.SaveChangesAsync(cancellationToken);
                 _Response.Result = newProduct.ToDto();
             }
