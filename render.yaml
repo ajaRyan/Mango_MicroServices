@@ -1,6 +1,22 @@
 # Render Blueprint for Mango_MicroServices (Free Tier + Neon PostgreSQL + Cloudinary)
-# All secrets use `sync: false` and must be entered in the Render Dashboard.
-# autoDeploy is disabled so nothing deploys automatically without explicit approval.
+# Shared secrets live in `mango-shared-secrets` so you only enter each secret ONCE in Render Dashboard.
+# Inter-service URLs are wired automatically via `fromService` (hostname auto-normalized to https://).
+
+envVarGroups:
+  - name: mango-shared-secrets
+    envVars:
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: ConnectionStrings__DataProtectionConnection
+        sync: false
+      - key: ApiSetting__Secret
+        sync: false
+      - key: ApiSetting__JwtOptions__Secret
+        sync: false
+      - key: InternalApi__Key
+        sync: false
+      - key: Stripe__SecretKey
+        sync: false
 
 services:
   - type: web
@@ -12,14 +28,9 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
+      - fromGroup: mango-shared-secrets
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: ConnectionStrings__DefaultConnection
-        sync: false
-      - key: ApiSetting__JwtOptions__Secret
-        sync: false
-      - key: InternalApi__Key
-        sync: false
       - key: AdminBootstrap__Email
         sync: false
       - key: AdminBootstrap__Password
@@ -36,12 +47,9 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
+      - fromGroup: mango-shared-secrets
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: ConnectionStrings__DefaultConnection
-        sync: false
-      - key: ApiSetting__Secret
-        sync: false
       - key: Cloudinary__CloudName
         sync: false
       - key: Cloudinary__ApiKey
@@ -60,14 +68,9 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
+      - fromGroup: mango-shared-secrets
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: ConnectionStrings__DefaultConnection
-        sync: false
-      - key: ApiSetting__Secret
-        sync: false
-      - key: Stripe__SecretKey
-        sync: false
 
   - type: web
     name: mango-cart
@@ -78,16 +81,19 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
+      - fromGroup: mango-shared-secrets
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: ConnectionStrings__DefaultConnection
-        sync: false
-      - key: ApiSetting__Secret
-        sync: false
       - key: ServiceUrls__ProductAPI
-        sync: false
+        fromService:
+          type: web
+          name: mango-product
+          property: host
       - key: ServiceUrls__CouponAPI
-        sync: false
+        fromService:
+          type: web
+          name: mango-coupon
+          property: host
 
   - type: web
     name: mango-order
@@ -98,20 +104,24 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
+      - fromGroup: mango-shared-secrets
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: ConnectionStrings__DefaultConnection
-        sync: false
-      - key: ApiSetting__Secret
-        sync: false
-      - key: Stripe__SecretKey
-        sync: false
       - key: ServiceUrls__ProductAPI
-        sync: false
+        fromService:
+          type: web
+          name: mango-product
+          property: host
       - key: ServiceUrls__CouponAPI
-        sync: false
+        fromService:
+          type: web
+          name: mango-coupon
+          property: host
       - key: ServiceUrls__ShoppingCartAPI
-        sync: false
+        fromService:
+          type: web
+          name: mango-cart
+          property: host
 
   - type: web
     name: mango-gateway
@@ -122,20 +132,29 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
+      - fromGroup: mango-shared-secrets
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: ApiSetting__Secret
-        sync: false
-      - key: Gateway__PublicBaseUrl
-        sync: false
       - key: DownstreamServices__ProductApi
-        sync: false
+        fromService:
+          type: web
+          name: mango-product
+          property: host
       - key: DownstreamServices__CouponApi
-        sync: false
+        fromService:
+          type: web
+          name: mango-coupon
+          property: host
       - key: DownstreamServices__ShoppingCartApi
-        sync: false
+        fromService:
+          type: web
+          name: mango-cart
+          property: host
       - key: DownstreamServices__OrderApi
-        sync: false
+        fromService:
+          type: web
+          name: mango-order
+          property: host
 
   - type: web
     name: mango-web
@@ -146,24 +165,34 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
+      - fromGroup: mango-shared-secrets
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: ConnectionStrings__DataProtectionConnection
-        sync: false
-      - key: InternalApi__Key
-        sync: false
-      - key: AppSettings__PublicBaseUrl
-        sync: false
       - key: ServiceUrl__AuthApi
-        sync: false
+        fromService:
+          type: web
+          name: mango-auth
+          property: host
       - key: ServiceUrl__CouponApi
-        sync: false
+        fromService:
+          type: web
+          name: mango-gateway
+          property: host
       - key: ServiceUrl__ProductApi
-        sync: false
+        fromService:
+          type: web
+          name: mango-gateway
+          property: host
       - key: ServiceUrl__ShoppingCartApi
-        sync: false
+        fromService:
+          type: web
+          name: mango-gateway
+          property: host
       - key: ServiceUrl__OrderApi
-        sync: false
+        fromService:
+          type: web
+          name: mango-gateway
+          property: host
       - key: Authentication__Facebook__AppId
         sync: false
       - key: Authentication__Facebook__AppSecret

@@ -52,8 +52,15 @@ builder.Services.AddDbContext<ApplicationDbContext>(Option =>
         });
 });
 # endregion
-var productApiUrl = builder.Configuration["ServiceUrls:ProductAPI"] ?? "https://localhost:7000";
-var couponApiUrl = builder.Configuration["ServiceUrls:CouponAPI"] ?? "https://localhost:7001";
+static string NormalizeServiceUrl(string? raw, string fallback)
+{
+    if (string.IsNullOrWhiteSpace(raw)) return fallback;
+    var trimmed = raw.Trim().TrimEnd('/');
+    return trimmed.Contains("://", StringComparison.Ordinal) ? trimmed : $"https://{trimmed}";
+}
+
+var productApiUrl = NormalizeServiceUrl(builder.Configuration["ServiceUrls:ProductAPI"], "https://localhost:7000");
+var couponApiUrl = NormalizeServiceUrl(builder.Configuration["ServiceUrls:CouponAPI"], "https://localhost:7001");
 builder.Services.AddTransient<ColdStartRetryDelegatingHandler>();
 builder.Services.AddHttpClient("ProductAPI", c =>
 {

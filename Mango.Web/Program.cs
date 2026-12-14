@@ -32,11 +32,18 @@ builder.Services.AddHttpClient<IProductService, ProductService>();
 builder.Services.AddHttpClient<IShoppingCartService, ShoppingCartService>();
 builder.Services.AddHttpClient<IOrderService, OrderService>();
 
-SD.CouponAPIBase = builder.Configuration["ServiceUrl:CouponApi"] ?? string.Empty;
-SD.AuthApiBase = builder.Configuration["ServiceUrl:AuthApi"] ?? string.Empty;
-SD.ProductAPIBase = builder.Configuration["ServiceUrl:ProductApi"] ?? string.Empty;
-SD.ShoppingCartApiBase = builder.Configuration["ServiceUrl:ShoppingCartApi"] ?? string.Empty;
-SD.OrderAPIBase = builder.Configuration["ServiceUrl:OrderApi"] ?? string.Empty;
+static string NormalizeServiceUrl(string? raw)
+{
+    if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+    var trimmed = raw.Trim().TrimEnd('/');
+    return trimmed.Contains("://", StringComparison.Ordinal) ? trimmed : $"https://{trimmed}";
+}
+
+SD.CouponAPIBase = NormalizeServiceUrl(builder.Configuration["ServiceUrl:CouponApi"]);
+SD.AuthApiBase = NormalizeServiceUrl(builder.Configuration["ServiceUrl:AuthApi"]);
+SD.ProductAPIBase = NormalizeServiceUrl(builder.Configuration["ServiceUrl:ProductApi"]);
+SD.ShoppingCartApiBase = NormalizeServiceUrl(builder.Configuration["ServiceUrl:ShoppingCartApi"]);
+SD.OrderAPIBase = NormalizeServiceUrl(builder.Configuration["ServiceUrl:OrderApi"]);
 
 builder.Services.AddScoped<IBaseService, BaseService>();
 builder.Services.AddScoped<ICouponService, CouponService>();

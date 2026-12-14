@@ -78,7 +78,7 @@ static void ApplyDownstreamServiceOverrides(IConfigurationBuilder configBuilder)
 
     var overrides = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
-    var publicBaseUrl = tempConfig["Gateway:PublicBaseUrl"];
+    var publicBaseUrl = NormalizeServiceUrl(tempConfig["Gateway:PublicBaseUrl"]);
     if (!string.IsNullOrWhiteSpace(publicBaseUrl))
     {
         overrides["GlobalConfiguration:BaseUrl"] = publicBaseUrl.TrimEnd('/');
@@ -93,8 +93,8 @@ static void ApplyDownstreamServiceOverrides(IConfigurationBuilder configBuilder)
             continue;
         }
 
-        var targetUrl = tempConfig[serviceKey];
-        if (string.IsNullOrWhiteSpace(targetUrl) || !Uri.TryCreate(targetUrl.Trim(), UriKind.Absolute, out var uri))
+        var targetUrl = NormalizeServiceUrl(tempConfig[serviceKey]);
+        if (string.IsNullOrWhiteSpace(targetUrl) || !Uri.TryCreate(targetUrl, UriKind.Absolute, out var uri))
         {
             continue;
         }
@@ -109,6 +109,16 @@ static void ApplyDownstreamServiceOverrides(IConfigurationBuilder configBuilder)
     {
         configBuilder.AddInMemoryCollection(overrides);
     }
+}
+
+static string? NormalizeServiceUrl(string? raw)
+{
+    if (string.IsNullOrWhiteSpace(raw))
+    {
+        return null;
+    }
+    var trimmed = raw.Trim().TrimEnd('/');
+    return trimmed.Contains("://", StringComparison.Ordinal) ? trimmed : $"https://{trimmed}";
 }
 
 namespace Mango.GateAwaySolution
