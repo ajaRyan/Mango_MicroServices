@@ -12,5 +12,8 @@
 **/*.md
 .env
 .env.*
+secrets.local.ps1
+*.local.ps1
 Mango.IntegrationTests/
 Mango.Service.ProductApi/wwwroot/ProductImages/
+

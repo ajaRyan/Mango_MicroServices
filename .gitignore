@@ -370,3 +370,5 @@ Mango.Service.ProductApi/wwwroot/ProductImages/dummy-*
 **/appsettings.*.Local.json
 .env
 .env.*
+secrets.local.ps1
+*.local.ps1
