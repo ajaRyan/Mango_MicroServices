@@ -39,19 +39,31 @@ builder.Services.AddSwaggerGen(option =>
 });
 # endregion
 # region Database Configuration
-builder.Services.AddDbContext<ApplicationDbContext>(Option =>
+if (builder.Environment.IsEnvironment("Testing"))
 {
-    Option.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        npgsql =>
-        {
-            npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "cart");
-            npgsql.EnableRetryOnFailure(
-                maxRetryCount: 6,
-                maxRetryDelay: TimeSpan.FromSeconds(15),
-                errorCodesToAdd: null);
-        });
-});
+    builder.Services.AddDbContext<ApplicationDbContext>(Option =>
+    {
+        Option.UseNpgsql(
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "cart"));
+    });
+}
+else
+{
+    builder.Services.AddDbContextPool<ApplicationDbContext>(Option =>
+    {
+        Option.UseNpgsql(
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            npgsql =>
+            {
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "cart");
+                npgsql.EnableRetryOnFailure(
+                    maxRetryCount: 6,
+                    maxRetryDelay: TimeSpan.FromSeconds(15),
+                    errorCodesToAdd: null);
+            });
+    }, poolSize: 16);
+}
 # endregion
 var productApiUrl = builder.Configuration["ServiceUrls:ProductAPI"] ?? "https://localhost:7000";
 var couponApiUrl = builder.Configuration["ServiceUrls:CouponAPI"] ?? "https://localhost:7001";

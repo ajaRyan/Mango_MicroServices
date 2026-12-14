@@ -39,19 +39,31 @@ builder.Services.AddSwaggerGen(option =>
 });
 # endregion
 # region Database Configuration
-builder.Services.AddDbContext<ApplicationDbContext>(Option =>
+if (builder.Environment.IsEnvironment("Testing"))
 {
-    Option.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        npgsql =>
-        {
-            npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "product");
-            npgsql.EnableRetryOnFailure(
-                maxRetryCount: 6,
-                maxRetryDelay: TimeSpan.FromSeconds(15),
-                errorCodesToAdd: null);
-        });
-});
+    builder.Services.AddDbContext<ApplicationDbContext>(Option =>
+    {
+        Option.UseNpgsql(
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "product"));
+    });
+}
+else
+{
+    builder.Services.AddDbContextPool<ApplicationDbContext>(Option =>
+    {
+        Option.UseNpgsql(
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            npgsql =>
+            {
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "product");
+                npgsql.EnableRetryOnFailure(
+                    maxRetryCount: 6,
+                    maxRetryDelay: TimeSpan.FromSeconds(15),
+                    errorCodesToAdd: null);
+            });
+    }, poolSize: 16);
+}
 # endregion
 
 builder.Services.AddSingleton<IProductImageService, CloudinaryProductImageService>();

@@ -24,19 +24,31 @@ builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tag
 
 //-------Mannual Services to be added------
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+if (builder.Environment.IsEnvironment("Testing"))
 {
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        npgsql =>
-        {
-            npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "auth");
-            npgsql.EnableRetryOnFailure(
-                maxRetryCount: 6,
-                maxRetryDelay: TimeSpan.FromSeconds(15),
-                errorCodesToAdd: null);
-        });
-});
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    {
+        options.UseNpgsql(
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "auth"));
+    });
+}
+else
+{
+    builder.Services.AddDbContextPool<ApplicationDbContext>(options =>
+    {
+        options.UseNpgsql(
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            npgsql =>
+            {
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "auth");
+                npgsql.EnableRetryOnFailure(
+                    maxRetryCount: 6,
+                    maxRetryDelay: TimeSpan.FromSeconds(15),
+                    errorCodesToAdd: null);
+            });
+    }, poolSize: 16);
+}
 //Basicly Menyatakan bahwa Data JwtOption akan diambil dari appsetting.json pada bagian ApiSetting:JwtOptions
 builder.Services.Configure<JwtOption>(builder.Configuration.GetSection("ApiSetting:JwtOptions"));
 

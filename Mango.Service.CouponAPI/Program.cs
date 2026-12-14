@@ -37,19 +37,31 @@ Stripe.StripeConfiguration.ApiKey =
     builder.Configuration.GetSection("Stripe:SecretKey").Get<string>();
 # region Database Configuration
 //Configuring PostgreSQL Database
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+if (builder.Environment.IsEnvironment("Testing"))
 {
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection"),
-        npgsql =>
-        {
-            npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "coupon");
-            npgsql.EnableRetryOnFailure(
-                maxRetryCount: 6,
-                maxRetryDelay: TimeSpan.FromSeconds(15),
-                errorCodesToAdd: null);
-        });
-});
+    builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    {
+        options.UseNpgsql(
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "coupon"));
+    });
+}
+else
+{
+    builder.Services.AddDbContextPool<ApplicationDbContext>(options =>
+    {
+        options.UseNpgsql(
+            builder.Configuration.GetConnectionString("DefaultConnection"),
+            npgsql =>
+            {
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "coupon");
+                npgsql.EnableRetryOnFailure(
+                    maxRetryCount: 6,
+                    maxRetryDelay: TimeSpan.FromSeconds(15),
+                    errorCodesToAdd: null);
+            });
+    }, poolSize: 16);
+}
 # endregion
 
 //Menambahkan layanan Authentication dengan JWT Bearer
