@@ -142,7 +142,11 @@ app.Run();
 
 void ApplyMigrationsAndSeedData()
 {
-    if (app.Environment.IsEnvironment("Testing") ||
+    var autoMigrate = app.Configuration.GetValue<bool?>("Database:AutoMigrateOnStartup")
+        ?? app.Environment.IsDevelopment();
+
+    if (!autoMigrate ||
+        app.Environment.IsEnvironment("Testing") ||
         EF.IsDesignTime ||
         string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("DefaultConnection")))
     {
