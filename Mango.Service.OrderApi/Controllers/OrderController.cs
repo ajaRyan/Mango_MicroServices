@@ -250,7 +250,7 @@ namespace Mango.Service.OrderApi.Controllers
                     Name = cartDto.CartHeader?.Name,
                     Phone = cartDto.CartHeader?.Phone,
                     Email = cartDto.CartHeader?.Email,
-                    OrderTime = DateTime.Now,
+                    OrderTime = DateTime.UtcNow,
                     Status = SD.Status_Pending,
                     OrderDetails = orderDetailsDto
                 };

@@ -17,6 +17,10 @@ namespace Mango.Service.CouponAPI.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            if (Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                modelBuilder.HasDefaultSchema("auth");
+            }
         }
     }
 }

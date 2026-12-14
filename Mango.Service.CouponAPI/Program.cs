@@ -35,10 +35,19 @@ builder.Services.AddSwaggerGen(option =>
 Stripe.StripeConfiguration.ApiKey =
     builder.Configuration.GetSection("Stripe:SecretKey").Get<string>();
 # region Database Configuration
-//Configuring SQL Server Database
+//Configuring PostgreSQL Database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        npgsql =>
+        {
+            npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "coupon");
+            npgsql.EnableRetryOnFailure(
+                maxRetryCount: 6,
+                maxRetryDelay: TimeSpan.FromSeconds(15),
+                errorCodesToAdd: null);
+        });
 });
 # endregion
 
@@ -93,7 +102,9 @@ app.Run();
 
 void applyMigrations()
 {
-    if (app.Environment.IsEnvironment("Testing"))
+    if (app.Environment.IsEnvironment("Testing") ||
+        EF.IsDesignTime ||
+        string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("DefaultConnection")))
     {
         return;
     }

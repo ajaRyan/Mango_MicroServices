@@ -1,23 +1,28 @@
 ﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
 namespace Mango.Service.ShoppingCartApi.Migrations
 {
     /// <inheritdoc />
-    public partial class AddCartsTableDatabase : Migration
+    public partial class InitialPostgres : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.EnsureSchema(
+                name: "cart");
+
             migrationBuilder.CreateTable(
                 name: "CartHeaders",
+                schema: "cart",
                 columns: table => new
                 {
-                    CartHeaderId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    UserId = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CouponCode = table.Column<string>(type: "nvarchar(max)", nullable: true)
+                    CartHeaderId = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    UserId = table.Column<string>(type: "text", nullable: true),
+                    CouponCode = table.Column<string>(type: "text", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -26,13 +31,14 @@ namespace Mango.Service.ShoppingCartApi.Migrations
 
             migrationBuilder.CreateTable(
                 name: "CartDetails",
+                schema: "cart",
                 columns: table => new
                 {
-                    CartDetailsId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    CartHeaderId = table.Column<int>(type: "int", nullable: false),
-                    ProductId = table.Column<int>(type: "int", nullable: false),
-                    Count = table.Column<int>(type: "int", nullable: false)
+                    CartDetailsId = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    CartHeaderId = table.Column<int>(type: "integer", nullable: false),
+                    ProductId = table.Column<int>(type: "integer", nullable: false),
+                    Count = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -40,6 +46,7 @@ namespace Mango.Service.ShoppingCartApi.Migrations
                     table.ForeignKey(
                         name: "FK_CartDetails_CartHeaders_CartHeaderId",
                         column: x => x.CartHeaderId,
+                        principalSchema: "cart",
                         principalTable: "CartHeaders",
                         principalColumn: "CartHeaderId",
                         onDelete: ReferentialAction.Cascade);
@@ -47,6 +54,7 @@ namespace Mango.Service.ShoppingCartApi.Migrations
 
             migrationBuilder.CreateIndex(
                 name: "IX_CartDetails_CartHeaderId",
+                schema: "cart",
                 table: "CartDetails",
                 column: "CartHeaderId");
         }
@@ -55,10 +63,12 @@ namespace Mango.Service.ShoppingCartApi.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "CartDetails");
+                name: "CartDetails",
+                schema: "cart");
 
             migrationBuilder.DropTable(
-                name: "CartHeaders");
+                name: "CartHeaders",
+                schema: "cart");
         }
     }
 }

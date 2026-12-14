@@ -15,6 +15,11 @@ namespace Mango.Service.ProductApi.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            if (Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                modelBuilder.HasDefaultSchema("product");
+            }
+
             modelBuilder.Entity<Product>().HasData(new Product
             {
                 ProductId = 1,

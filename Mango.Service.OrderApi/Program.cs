@@ -39,7 +39,16 @@ builder.Services.AddSwaggerGen(option =>
 # region Database Configuration
 builder.Services.AddDbContext<ApplicationDbContext>(Option =>
 {
-    Option.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+    Option.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        npgsql =>
+        {
+            npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "orders");
+            npgsql.EnableRetryOnFailure(
+                maxRetryCount: 6,
+                maxRetryDelay: TimeSpan.FromSeconds(15),
+                errorCodesToAdd: null);
+        });
 });
 # endregion
 var productApiUrl = builder.Configuration["ServiceUrls:ProductAPI"] ?? "https://localhost:7000";
@@ -117,7 +126,9 @@ app.Run();
 
 void ApplyMigrationsAndSeedData()
 {
-    if (app.Environment.IsEnvironment("Testing"))
+    if (app.Environment.IsEnvironment("Testing") ||
+        EF.IsDesignTime ||
+        string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("DefaultConnection")))
     {
         return;
     }
