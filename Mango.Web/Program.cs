@@ -1,8 +1,11 @@
+using Mango.Web.Data;
 using Mango.Web.Middleware;
 using Mango.Web.Services;
 using Mango.Web.Services.IServices;
 using Mango.Web.Utility;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
@@ -36,6 +39,32 @@ builder.Services.AddScoped<ITokenProvider, TokenProvider>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IShoppingCartService, ShoppingCartService>();
 builder.Services.AddScoped<IOrderService, OrderService>();
+
+// Persist ASP.NET Core Data Protection keys in PostgreSQL so auth cookies survive Render spin-down/restarts
+var dataProtectionConn = builder.Configuration.GetConnectionString("DataProtectionConnection")
+    ?? builder.Configuration.GetConnectionString("DefaultConnection");
+
+if (!builder.Environment.IsEnvironment("Testing") &&
+    (!string.IsNullOrWhiteSpace(dataProtectionConn) || EF.IsDesignTime))
+{
+    builder.Services.AddDbContext<DataProtectionKeyContext>(options =>
+    {
+        options.UseNpgsql(
+            dataProtectionConn,
+            npgsql =>
+            {
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "dataprotection");
+                npgsql.EnableRetryOnFailure(
+                    maxRetryCount: 6,
+                    maxRetryDelay: TimeSpan.FromSeconds(15),
+                    errorCodesToAdd: null);
+            });
+    });
+
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Mango.Web")
+        .PersistKeysToDbContext<DataProtectionKeyContext>();
+}
 
 // Configure Cookie Authentication agar bisa di gunakan di seluruh aplikasi yang menggunakan Coockie Authentication
 var authBuilder = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -90,6 +119,18 @@ app.UseHealthChecks("/health");
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+if (!app.Environment.IsEnvironment("Testing") &&
+    !EF.IsDesignTime &&
+    !string.IsNullOrWhiteSpace(dataProtectionConn))
+{
+    using var scope = app.Services.CreateScope();
+    var dpContext = scope.ServiceProvider.GetRequiredService<DataProtectionKeyContext>();
+    if (dpContext.Database.GetPendingMigrations().Any())
+    {
+        dpContext.Database.Migrate();
+    }
+}
 
 app.Run();
 
