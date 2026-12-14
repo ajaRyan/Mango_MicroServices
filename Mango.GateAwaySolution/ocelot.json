@@ -248,6 +248,22 @@
       ]
     },
     {
+      //Remove selected cart items
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "UpstreamHttpMethod": [ "POST" ],
+      "UpstreamPathTemplate": "/api/Cart/RemoveCartItems",
+      "DownstreamPathTemplate": "/api/CartApi/RemoveCartItems",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7003
+        }
+      ]
+    },
+    {
       //Update cart item quantity
       "AuthenticationOptions": {
         "AuthenticationProviderKey": "Bearer"
@@ -354,6 +370,22 @@
       "UpstreamHttpMethod": [ "POST" ],
       "UpstreamPathTemplate": "/api/order/UpdateOrderStatus/{orderId}",
       "DownstreamPathTemplate": "/api/orderApi/UpdateOrderStatus/{orderId}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 7004
+        }
+      ]
+    },
+    {
+      //Cancel Unpaid Order (Customer or Admin)
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer"
+      },
+      "UpstreamHttpMethod": [ "POST" ],
+      "UpstreamPathTemplate": "/api/order/CancelOrder/{orderId}",
+      "DownstreamPathTemplate": "/api/orderApi/CancelOrder/{orderId}",
       "DownstreamScheme": "https",
       "DownstreamHostAndPorts": [
         {

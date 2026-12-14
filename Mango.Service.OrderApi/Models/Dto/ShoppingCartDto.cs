@@ -4,5 +4,6 @@
     {
         public CartHeaderDto CartHeader { get; set; } = new();
         public IEnumerable<CartDetailsDto> CartDetails { get; set; } = new List<CartDetailsDto>();
+        public List<int>? SelectedCartDetailsIds { get; set; }
     }
 }

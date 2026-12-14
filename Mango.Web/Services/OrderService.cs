@@ -65,6 +65,15 @@ namespace Mango.Web.Services
             });
         }
 
+        public Task<ResponsesDto?> CancelUnpaidOrderAsync(int orderId)
+        {
+            return _baseService.SendAsync(new RequestDto
+            {
+                ApiType = SD.ApiType.POST,
+                Url = SD.OrderAPIBase + "/api/order/CancelOrder/" + orderId
+            });
+        }
+
         public Task<ResponsesDto?> ValidateStripeSessionAsync(int orderHeaderId)
         {
             return _baseService.SendAsync(new RequestDto

@@ -45,9 +45,30 @@ else if (Model.CartHeader != null && Model.CartDetails?.Count() > 0)
 		<div class="split-layout">
 			<div class="shop-card">
 				<div class="shop-card-body">
-					@foreach (var cartObj in Model.CartDetails)
+					@{
+						var cartItems = Model.CartDetails.ToList();
+						var totalItemCount = cartItems.Count;
+					}
+					<div class="cart-select-bar">
+						<label class="cart-select-label" for="selectAllCartItems">
+							<input type="checkbox" id="selectAllCartItems" class="cart-checkbox" checked />
+							<span>Select All (<span id="selectedItemsCount" class="tabular-nums">@totalItemCount</span> of <span class="tabular-nums">@totalItemCount</span>)</span>
+						</label>
+						<span class="text-secondary" style="font-size: 0.8125rem;">Only checked items will be ordered</span>
+					</div>
+
+					@foreach (var cartObj in cartItems)
 					{
-						<div class="cart-item-row">
+						var lineSubtotal = (cartObj.Product?.Price ?? 0) * cartObj.Count;
+						<div class="cart-item-row" data-cart-row>
+							<label class="cart-checkbox-wrap">
+								<input type="checkbox"
+									   class="cart-checkbox cart-item-checkbox"
+									   value="@cartObj.CartDetailsId"
+									   data-line-total="@lineSubtotal.ToString(CultureInfo.InvariantCulture)"
+									   checked
+									   aria-label="Select @(cartObj.Product?.ProductName ?? "item") for checkout" />
+							</label>
 							<img src="@(cartObj.Product?.ImageUrl ?? "https://placehold.co/603x403")" alt="@(cartObj.Product?.ProductName ?? "Product")" class="cart-item-thumb" />
 							<div class="d-flex flex-column gap-2" style="min-width: 0;">
 								<div class="d-flex justify-content-between align-items-start gap-2">
@@ -97,11 +118,16 @@ else if (Model.CartHeader != null && Model.CartDetails?.Count() > 0)
 				<div class="shop-card-body d-flex flex-column gap-3">
 					<h2 style="font-size: 1.25rem; margin: 0;">Order Summary</h2>
 
+					<div class="summary-row">
+						<span class="text-secondary">Selected Items</span>
+						<span id="summarySelectedCount" class="tabular-nums" style="font-weight: 600;">@Model.CartDetails.Count()</span>
+					</div>
+
 					@if (Model.CartHeader.Discount > 0)
 					{
-						<div class="summary-row">
+						<div class="summary-row" id="summaryDiscountRow" data-discount="@Model.CartHeader.Discount.ToString(CultureInfo.InvariantCulture)">
 							<span class="text-secondary">Discount</span>
-							<span class="tabular-nums" style="color: var(--accent-danger); font-weight: 600;">
+							<span id="summaryDiscountAmount" class="tabular-nums" style="color: var(--accent-danger); font-weight: 600;">
 								-@Model.CartHeader.Discount.ToString("c", CultureInfo.GetCultureInfo("id-ID"))
 							</span>
 						</div>
@@ -109,7 +135,7 @@ else if (Model.CartHeader != null && Model.CartDetails?.Count() > 0)
 
 					<div class="summary-row summary-total">
 						<span>Total</span>
-						<span class="tabular-nums">@Model.CartHeader.CartTotal.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
+						<span id="summarySelectedTotal" class="tabular-nums">@Model.CartHeader.CartTotal.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
 					</div>
 
 					<div class="shop-field mt-2">
@@ -131,10 +157,16 @@ else if (Model.CartHeader != null && Model.CartDetails?.Count() > 0)
 					</div>
 
 					<div class="d-flex flex-column gap-2 mt-2">
-						<a asp-action="CartCheckOut" class="btn btn-primary btn-block">
-							<span>Go to Checkout</span>
+						<button type="button"
+								id="checkoutSelectedBtn"
+								data-checkout-url="@Url.Action("CartCheckOut", "Cart")"
+								class="btn btn-primary btn-block">
+							<span>Go to Checkout (<span id="checkoutBtnCount" class="tabular-nums">@Model.CartDetails.Count()</span>)</span>
 							<i class="bi bi-arrow-right" aria-hidden="true"></i>
-						</a>
+						</button>
+						<p id="checkoutSelectionHint" class="text-secondary text-center mb-0" style="font-size: 0.8125rem; display: none;">
+							Select at least one item to proceed to checkout.
+						</p>
 						<button type="submit" class="btn btn-outline btn-block">
 							<i class="bi bi-envelope" aria-hidden="true"></i>
 							<span>Email Cart</span>
@@ -155,4 +187,75 @@ else
 			<a asp-controller="Home" asp-action="Index" class="btn btn-primary">Continue Shopping</a>
 		</div>
 	</div>
+}
+
+@section Scripts {
+	<script>
+		(function () {
+			const selectAll = document.getElementById('selectAllCartItems');
+			const checkboxes = Array.from(document.querySelectorAll('.cart-item-checkbox'));
+			const checkoutBtn = document.getElementById('checkoutSelectedBtn');
+			if (!selectAll || checkboxes.length === 0 || !checkoutBtn) return;
+
+			const selectedCountEl = document.getElementById('selectedItemsCount');
+			const summaryCountEl = document.getElementById('summarySelectedCount');
+			const checkoutBtnCountEl = document.getElementById('checkoutBtnCount');
+			const summaryTotalEl = document.getElementById('summarySelectedTotal');
+			const discountRow = document.getElementById('summaryDiscountRow');
+			const hintEl = document.getElementById('checkoutSelectionHint');
+			const idrFormat = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' });
+			const baseDiscount = discountRow ? parseFloat(discountRow.dataset.discount || '0') : 0;
+
+			function updateSelectionSummary() {
+				let selectedCount = 0;
+				let subtotal = 0;
+
+				checkboxes.forEach(function (cb) {
+					const row = cb.closest('[data-cart-row]');
+					if (cb.checked) {
+						selectedCount++;
+						subtotal += parseFloat(cb.dataset.lineTotal || '0');
+						if (row) row.classList.remove('is-unselected');
+					} else {
+						if (row) row.classList.add('is-unselected');
+					}
+				});
+
+				selectAll.checked = selectedCount === checkboxes.length;
+				selectAll.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+
+				if (selectedCountEl) selectedCountEl.textContent = String(selectedCount);
+				if (summaryCountEl) summaryCountEl.textContent = String(selectedCount);
+				if (checkoutBtnCountEl) checkoutBtnCountEl.textContent = String(selectedCount);
+
+				const effectiveDiscount = selectedCount > 0 && baseDiscount > 0 && subtotal >= baseDiscount ? baseDiscount : 0;
+				const total = Math.max(0, subtotal - effectiveDiscount);
+				if (summaryTotalEl) summaryTotalEl.textContent = idrFormat.format(total);
+
+				checkoutBtn.disabled = selectedCount === 0;
+				if (hintEl) hintEl.style.display = selectedCount === 0 ? 'block' : 'none';
+			}
+
+			selectAll.addEventListener('change', function () {
+				checkboxes.forEach(function (cb) { cb.checked = selectAll.checked; });
+				updateSelectionSummary();
+			});
+
+			checkboxes.forEach(function (cb) {
+				cb.addEventListener('change', updateSelectionSummary);
+			});
+
+			checkoutBtn.addEventListener('click', function () {
+				const selectedIds = checkboxes.filter(function (cb) { return cb.checked; }).map(function (cb) { return cb.value; });
+				if (selectedIds.length === 0) return;
+
+				const baseUrl = checkoutBtn.dataset.checkoutUrl || '/Cart/CartCheckOut';
+				const params = new URLSearchParams();
+				selectedIds.forEach(function (id) { params.append('selectedIds', id); });
+				window.location.href = baseUrl + '?' + params.toString();
+			});
+
+			updateSelectionSummary();
+		})();
+	</script>
 }

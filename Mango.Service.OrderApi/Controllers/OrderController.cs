@@ -146,6 +146,22 @@ namespace Mango.Service.OrderApi.Controllers
                     return Ok(_response);
                 }
 
+                var selectedIds = cartDto.SelectedCartDetailsIds?
+                    .Where(id => id > 0)
+                    .Distinct()
+                    .ToHashSet();
+
+                var itemsToCheckout = selectedIds is { Count: > 0 }
+                    ? authoritativeCart.CartDetails.Where(d => selectedIds.Contains(d.CartDetailsId)).ToList()
+                    : authoritativeCart.CartDetails.ToList();
+
+                if (itemsToCheckout.Count == 0)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "No valid cart items were selected for checkout.";
+                    return Ok(_response);
+                }
+
                 // Fetch authoritative product prices from ProductApi
                 var products = (await _productService.GetProducts()).ToDictionary(p => p.ProductId);
                 if (products.Count == 0)
@@ -156,9 +172,10 @@ namespace Mango.Service.OrderApi.Controllers
                 }
 
                 var orderDetailsDto = new List<OrderDetailsDto>();
+                var checkedOutCartDetailsIds = new List<int>();
                 double subtotal = 0;
 
-                foreach (var item in authoritativeCart.CartDetails)
+                foreach (var item in itemsToCheckout)
                 {
                     if (item.Count <= 0)
                     {
@@ -183,6 +200,7 @@ namespace Mango.Service.OrderApi.Controllers
                         Product = product
                     });
 
+                    checkedOutCartDetailsIds.Add(item.CartDetailsId);
                     subtotal += item.Count * product.Price;
                 }
 
@@ -216,6 +234,8 @@ namespace Mango.Service.OrderApi.Controllers
                     existingPending.Email = cartDto.CartHeader?.Email;
                     await _db.SaveChangesAsync();
 
+                    await _cartService.RemoveCartItemsAsync(checkedOutCartDetailsIds);
+
                     _response.Result = existingPending.ToDto();
                     _response.Message = "Order Created";
                     return Ok(_response);
@@ -238,6 +258,8 @@ namespace Mango.Service.OrderApi.Controllers
                 var orderHeader = orderHeaderDto.ToEntity();
                 await _db.OrderHeader.AddAsync(orderHeader);
                 await _db.SaveChangesAsync();
+
+                await _cartService.RemoveCartItemsAsync(checkedOutCartDetailsIds);
 
                 orderHeaderDto.OrderHeaderId = orderHeader.OrderHeaderId;
 
@@ -450,9 +472,6 @@ namespace Mango.Service.OrderApi.Controllers
                     orderHeader.PaymentIntentId = paymentIntent.Id;
                     await _db.SaveChangesAsync();
 
-                    // Clear shopping cart only after payment is APPROVED
-                    await _cartService.ClearCartAsync();
-
                     _response.Result = orderHeader.ToDto();
                 }
                 else
@@ -460,6 +479,57 @@ namespace Mango.Service.OrderApi.Controllers
                     _response.IsSuccess = false;
                     _response.Message = $"Payment status: {paymentIntent.Status}";
                 }
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return Ok(_response);
+        }
+
+        [Authorize]
+        [HttpPost("CancelOrder/{orderId:int}")]
+        public async Task<ActionResult<ResponsesDto>> CancelUnpaidOrder(int orderId)
+        {
+            try
+            {
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                OrderHeader? orderHeader = await _db.OrderHeader.FirstOrDefaultAsync(u => u.OrderHeaderId == orderId);
+                if (orderHeader == null)
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Order Not Found";
+                    return Ok(_response);
+                }
+
+                if (!User.IsInRole(SD.RoleAdmin) &&
+                    !string.Equals(orderHeader.UserId, callerUserId, StringComparison.Ordinal))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "You are not authorized to cancel this order.";
+                    return StatusCode(StatusCodes.Status403Forbidden, _response);
+                }
+
+                if (!string.Equals(orderHeader.Status, SD.Status_Pending, StringComparison.OrdinalIgnoreCase))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Only unpaid orders can be cancelled here.";
+                    return Ok(_response);
+                }
+
+                orderHeader.Status = SD.Status_Cancelled;
+                _db.OrderHeader.Update(orderHeader);
+                await _db.SaveChangesAsync();
+                _response.Result = orderHeader.ToDto();
+                _response.Message = "Order has been cancelled.";
             }
             catch (Exception ex)
             {

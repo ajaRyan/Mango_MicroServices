@@ -473,6 +473,62 @@ namespace Mango.Service.ShoppingCartApi.Controllers
             }
             return Ok(_response);
         }
+
+        [HttpPost("RemoveCartItems")]
+        public async Task<ActionResult<ResponsesDto>> RemoveCartItems([FromBody] List<int>? cartDetailsIds)
+        {
+            try
+            {
+                var callerUserId = GetCallerUserId();
+                if (string.IsNullOrWhiteSpace(callerUserId))
+                {
+                    _response.IsSuccess = false;
+                    _response.Message = "Unauthorized.";
+                    return Unauthorized(_response);
+                }
+
+                if (cartDetailsIds == null || cartDetailsIds.Count == 0)
+                {
+                    _response.IsSuccess = true;
+                    _response.Result = true;
+                    _response.Message = "No cart items specified.";
+                    return Ok(_response);
+                }
+
+                var cartHeader = await _db.CartHeaders.FirstOrDefaultAsync(u => u.UserId == callerUserId);
+                if (cartHeader != null)
+                {
+                    var idSet = cartDetailsIds.Distinct().ToHashSet();
+                    var detailsToRemove = await _db.CartDetails
+                        .Where(d => d.CartHeaderId == cartHeader.CartHeaderId && idSet.Contains(d.CartDetailsId))
+                        .ToListAsync();
+
+                    if (detailsToRemove.Count > 0)
+                    {
+                        _db.CartDetails.RemoveRange(detailsToRemove);
+                        await _db.SaveChangesAsync();
+
+                        var remainingCount = await _db.CartDetails
+                            .CountAsync(d => d.CartHeaderId == cartHeader.CartHeaderId);
+                        if (remainingCount == 0)
+                        {
+                            _db.CartHeaders.Remove(cartHeader);
+                            await _db.SaveChangesAsync();
+                        }
+                    }
+                }
+
+                _response.IsSuccess = true;
+                _response.Result = true;
+                _response.Message = "Checked-out cart items removed.";
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.Message = ex.Message;
+            }
+            return Ok(_response);
+        }
     }
 }
 

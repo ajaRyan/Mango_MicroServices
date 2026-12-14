@@ -1,3 +1,4 @@
+using System.Text;
 using Mango.Service.OrderApi.Models.Dto;
 using Mango.Service.OrderApi.Services.IServices;
 using Newtonsoft.Json;
@@ -36,6 +37,27 @@ namespace Mango.Service.OrderApi.Services
             {
                 var client = _httpClientFactory.CreateClient("ShoppingCartAPI");
                 var responseMessage = await client.PostAsync("/api/CartApi/ClearCart", null);
+                return responseMessage.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public async Task<bool> RemoveCartItemsAsync(IEnumerable<int> cartDetailsIds)
+        {
+            try
+            {
+                var ids = cartDetailsIds.Distinct().ToList();
+                if (ids.Count == 0)
+                {
+                    return true;
+                }
+
+                var client = _httpClientFactory.CreateClient("ShoppingCartAPI");
+                var payload = new StringContent(JsonConvert.SerializeObject(ids), Encoding.UTF8, "application/json");
+                var responseMessage = await client.PostAsync("/api/CartApi/RemoveCartItems", payload);
                 return responseMessage.IsSuccessStatusCode;
             }
             catch

@@ -14,10 +14,12 @@ namespace Mango.Web.Controllers
     public class OrderController : Controller
     {
         private readonly IOrderService _orderService;
+        private readonly IConfiguration _configuration;
         
-        public OrderController(IOrderService orderService)
+        public OrderController(IOrderService orderService, IConfiguration configuration)
         {
             _orderService = orderService;
+            _configuration = configuration;
         }
         public IActionResult OrderIndex()
         {
@@ -77,9 +79,10 @@ namespace Mango.Web.Controllers
                     case "cancelled":
                         orderheader = orderheader.Where(u => u.Status == SD.Status_Cancelled);
                         break;
-                        case "pending":
-                            orderheader = orderheader.Where(u => u.Status == SD.Status_Pending);
-                            break;
+                    case "pending":
+                    case "unpaid":
+                        orderheader = orderheader.Where(u => u.Status == SD.Status_Pending);
+                        break;
                         case "completed":
                             orderheader = orderheader.Where(u => u.Status == SD.Status_Completed);
                             break;
@@ -133,6 +136,67 @@ namespace Mango.Web.Controllers
             TempData["success"] = "Order has been completed.";
             return RedirectToAction(nameof(OrderIndex));
 
+        }
+
+        [HttpPost]
+        [Authorize]
+        public async Task<IActionResult> PayOrder(int id)
+        {
+            if (id <= 0)
+            {
+                TempData["Error"] = "Invalid order reference.";
+                return RedirectToAction(nameof(OrderIndex));
+            }
+
+            var configuredBaseUrl = _configuration["AppSettings:PublicBaseUrl"];
+            var domain = !string.IsNullOrWhiteSpace(configuredBaseUrl)
+                ? configuredBaseUrl.TrimEnd('/') + "/"
+                : $"{Request.Scheme}://{Request.Host.Value}/";
+
+            StripeRequestDto stripeRequestDto = new()
+            {
+                ApprovedUrl = domain + "cart/Confirmation?orderId=" + id,
+                CancelUrl = domain + "Order/OrderDetails/" + id,
+                OrderHeader = new OrderHeaderDto
+                {
+                    OrderHeaderId = id
+                }
+            };
+
+            var stripeResponse = await _orderService.CreateStripeSessionAsync(stripeRequestDto);
+            if (stripeResponse is { IsSuccess: true, Result: not null })
+            {
+                StripeRequestDto? stripeResult = JsonConvert.DeserializeObject<StripeRequestDto>(Convert.ToString(stripeResponse.Result)!);
+                if (!string.IsNullOrWhiteSpace(stripeResult?.StripeSessionUrl))
+                {
+                    return Redirect(stripeResult.StripeSessionUrl);
+                }
+            }
+
+            TempData["Error"] = stripeResponse?.Message ?? "Unable to create payment session. Please try again.";
+            return RedirectToAction(nameof(OrderDetails), new { id });
+        }
+
+        [HttpPost]
+        [Authorize]
+        public async Task<IActionResult> CancelUnpaidOrder(int id)
+        {
+            if (id <= 0)
+            {
+                TempData["Error"] = "Invalid order reference.";
+                return RedirectToAction(nameof(OrderIndex));
+            }
+
+            ResponsesDto? response = await _orderService.CancelUnpaidOrderAsync(id);
+            if (response is { IsSuccess: true })
+            {
+                TempData["Success"] = string.IsNullOrWhiteSpace(response.Message) ? "Order has been cancelled." : response.Message;
+            }
+            else
+            {
+                TempData["Error"] = response?.Message ?? "Unable to cancel order.";
+            }
+            return RedirectToAction(nameof(OrderDetails), new { id });
         }
     }
 }

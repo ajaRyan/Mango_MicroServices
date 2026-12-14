@@ -11,6 +11,7 @@ namespace Mango.Web.Services.IServices
         Task<ResponsesDto?> CreateStripeSessionAsync (StripeRequestDto stripeRequestDto);
         Task<ResponsesDto?> ValidateStripeSessionAsync(int orderHeaderId);
         Task<ResponsesDto?> UpdateOrderStatusAsync(int orderId, string status);
+        Task<ResponsesDto?> CancelUnpaidOrderAsync(int orderId);
 
     }
 }

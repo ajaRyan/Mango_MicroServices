@@ -77,11 +77,11 @@ namespace Mango.Web.Controllers
                 }
             }
 
-            TempData["Error"] = response?.Message ?? "Payment could not be verified. Please try again.";
-            return RedirectToAction(nameof(CartCheckOut));
+            TempData["Error"] = response?.Message ?? "Payment could not be verified. Please try again from your Unpaid orders.";
+            return RedirectToAction("OrderDetails", "Order", new { id = orderId });
         }
         [HttpGet]
-        public async Task<IActionResult> CartCheckOut()
+        public async Task<IActionResult> CartCheckOut([FromQuery] List<int>? selectedIds)
         {
             var cartResult = await LoadCartForCurrentUserAsync();
             if (cartResult.IsUnauthorized)
@@ -98,11 +98,42 @@ namespace Mango.Web.Controllers
                 TempData["Error"] = "Your shopping cart is empty.";
                 return RedirectToAction(nameof(CartIndex));
             }
-            return View(cartResult.Cart);
+
+            var cart = cartResult.Cart;
+            if (selectedIds is { Count: > 0 })
+            {
+                var idSet = selectedIds.Where(id => id > 0).Distinct().ToHashSet();
+                var filtered = cart.CartDetails.Where(d => idSet.Contains(d.CartDetailsId)).ToList();
+                if (filtered.Count == 0)
+                {
+                    TempData["Error"] = "Please select at least one item to check out.";
+                    return RedirectToAction(nameof(CartIndex));
+                }
+
+                double fullSubtotal = cart.CartDetails.Sum(d => (d.Product?.Price ?? 0) * d.Count);
+                double selectedSubtotal = filtered.Sum(d => (d.Product?.Price ?? 0) * d.Count);
+                cart.CartDetails = filtered;
+                cart.SelectedCartDetailsIds = filtered.Select(d => d.CartDetailsId).ToList();
+
+                // Adjust displayed total for selected items (OrderApi verifies exact coupon rules server-side)
+                double discount = cart.CartHeader.Discount;
+                if (discount > 0 && selectedSubtotal < fullSubtotal && selectedSubtotal < discount)
+                {
+                    discount = 0;
+                    cart.CartHeader.Discount = 0;
+                }
+                cart.CartHeader.CartTotal = Math.Max(0, selectedSubtotal - discount);
+            }
+            else
+            {
+                cart.SelectedCartDetailsIds = cart.CartDetails.Select(d => d.CartDetailsId).ToList();
+            }
+
+            return View(cart);
         }
         [HttpPost]
         [ActionName("CartCheckOut")]
-        public async Task<IActionResult> CartCheckOut(ShoppingCartDto cartDto)
+        public async Task<IActionResult> CartCheckOut(ShoppingCartDto cartDto, List<int>? selectedIds)
         {
             var cartResult = await LoadCartForCurrentUserAsync();
             if (cartResult.IsUnauthorized)
@@ -120,11 +151,20 @@ namespace Mango.Web.Controllers
                 TempData["Error"] = "Your shopping cart is empty.";
                 return RedirectToAction(nameof(CartIndex));
             }
-            cart.CartHeader.Name = cartDto.CartHeader.Name;
-            cart.CartHeader.Email = cartDto.CartHeader.Email;
-            cart.CartHeader.Phone = cartDto.CartHeader.Phone;
 
-            // Send only contact fields; OrderApi fetches authoritative cart, product prices, and coupon server-side
+            var effectiveSelectedIds = (selectedIds is { Count: > 0 } ? selectedIds : cartDto.SelectedCartDetailsIds)?
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            if (effectiveSelectedIds is { Count: > 0 } &&
+                !cart.CartDetails.Any(d => effectiveSelectedIds.Contains(d.CartDetailsId)))
+            {
+                TempData["Error"] = "Selected cart items are no longer available.";
+                return RedirectToAction(nameof(CartIndex));
+            }
+
+            // Send only contact fields + selected cart item IDs; OrderApi fetches authoritative cart, product prices, and coupon server-side
             ShoppingCartDto orderRequest = new()
             {
                 CartHeader = new CartHeaderDto
@@ -132,7 +172,8 @@ namespace Mango.Web.Controllers
                     Name = cartDto.CartHeader.Name,
                     Email = cartDto.CartHeader.Email,
                     Phone = cartDto.CartHeader.Phone
-                }
+                },
+                SelectedCartDetailsIds = effectiveSelectedIds
             };
 
             ResponsesDto? response = await _orderService.CreateOrderAsync(orderRequest);
@@ -155,7 +196,7 @@ namespace Mango.Web.Controllers
                     StripeRequestDto stripeRequestDto = new()
                     {
                         ApprovedUrl = domain + "cart/Confirmation?orderId=" + orderHeaderDto.OrderHeaderId,
-                        CancelUrl = domain + "cart/CartCheckOut",
+                        CancelUrl = domain + "Order/OrderDetails/" + orderHeaderDto.OrderHeaderId,
                         OrderHeader = new OrderHeaderDto
                         {
                             OrderHeaderId = orderHeaderDto.OrderHeaderId
@@ -176,13 +217,14 @@ namespace Mango.Web.Controllers
                         }
                     }
 
-                    TempData["Error"] = stripeResponse?.Message ?? "Unable to create payment session.";
-                    return RedirectToAction(nameof(CartCheckOut));
+                    TempData["Error"] = (stripeResponse?.Message ?? "Unable to create payment session.")
+                        + " Your order is saved under Unpaid so you can retry payment anytime.";
+                    return RedirectToAction("OrderDetails", "Order", new { id = orderHeaderDto.OrderHeaderId });
                 }
             }
 
             TempData["Error"] = response?.Message ?? "Failed to create order.";
-            return RedirectToAction(nameof(CartCheckOut));
+            return RedirectToAction(nameof(CartCheckOut), new { selectedIds = effectiveSelectedIds });
 
         }
 

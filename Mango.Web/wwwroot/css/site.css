@@ -447,6 +447,8 @@ textarea {
   display: flex;
   align-items: stretch;
   color: var(--bg-elevated);
+  transform-origin: center bottom;
+  transition: opacity 0.24s var(--ease-standard), transform 0.28s var(--ease-standard);
 }
 
 .mobile-floating-wing {
@@ -477,7 +479,8 @@ textarea {
   height: 50px;
   border-radius: var(--radius-pill);
   background-color: var(--bg-elevated);
-  transition: left 0.28s var(--ease-standard);
+  border: 1px solid transparent;
+  transition: left 0.28s var(--ease-standard), transform 0.28s var(--ease-standard), border-color 0.24s var(--ease-standard);
   z-index: 1;
 }
 
@@ -491,6 +494,7 @@ textarea {
 }
 
 .mobile-floating-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -504,6 +508,7 @@ textarea {
   color: var(--fg-muted);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.2s var(--ease-standard), transform 0.28s var(--ease-standard), color 0.2s var(--ease-standard);
 }
 
 .mobile-floating-icon {
@@ -522,11 +527,22 @@ textarea {
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
-  transition: color 0.2s var(--ease-standard);
+  transition: color 0.2s var(--ease-standard), opacity 0.18s var(--ease-standard), transform 0.22s var(--ease-standard);
 }
 
 .mobile-floating-item.is-active {
   color: var(--fg-primary);
+}
+
+.mobile-floating-item.is-active::before {
+  content: "";
+  position: absolute;
+  top: -25px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 50px;
+  height: 50px;
+  border-radius: var(--radius-pill);
 }
 
 .mobile-floating-item.is-active .mobile-floating-icon {
@@ -540,6 +556,39 @@ textarea {
   color: var(--fg-primary);
 }
 
+/* Collapsed single-icon state while scrolling on mobile */
+.mobile-floating-nav.is-scrolling .mobile-floating-bar {
+  pointer-events: none;
+}
+
+.mobile-floating-nav.is-scrolling .mobile-floating-bg {
+  opacity: 0;
+  transform: scaleX(0.32) translateY(16px);
+  pointer-events: none;
+}
+
+.mobile-floating-nav.is-scrolling .mobile-floating-orb {
+  left: calc(50% - 25px);
+  transform: translateY(34px);
+  border-color: var(--border-subtle);
+}
+
+.mobile-floating-nav.is-scrolling .mobile-floating-item:not(.is-active) {
+  opacity: 0;
+  transform: scale(0.72) translateY(10px);
+  pointer-events: none;
+}
+
+.mobile-floating-nav.is-scrolling .mobile-floating-item.is-active {
+  transform: translate(calc((2 - var(--active-idx, 0)) * 100%), 34px);
+  pointer-events: auto;
+}
+
+.mobile-floating-nav.is-scrolling .mobile-floating-item.is-active .mobile-floating-label {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
 .mobile-floating-item:focus-visible {
   outline: none;
   box-shadow: none;
@@ -551,8 +600,10 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mobile-floating-bg,
   .mobile-floating-wing-left,
   .mobile-floating-orb,
+  .mobile-floating-item,
   .mobile-floating-icon,
   .mobile-floating-label {
     transition: none;
@@ -1180,13 +1231,55 @@ textarea {
   object-fit: cover;
 }
 
+.cart-select-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cart-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--fg-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.cart-checkbox-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding-top: 0.25rem;
+  cursor: pointer;
+}
+
+.cart-checkbox {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--fg-primary);
+  cursor: pointer;
+  margin: 0;
+}
+
 .cart-item-row {
   display: grid;
-  grid-template-columns: 88px 1fr;
+  grid-template-columns: auto 88px 1fr;
   gap: 1rem;
   padding-block: 1.25rem;
   border-bottom: 1px solid var(--border-subtle);
   align-items: start;
+}
+
+.cart-item-row.is-unselected {
+  opacity: 0.55;
 }
 
 .cart-item-row:last-child {

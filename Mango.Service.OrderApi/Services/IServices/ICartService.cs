@@ -6,6 +6,7 @@ namespace Mango.Service.OrderApi.Services.IServices
     {
         Task<ShoppingCartDto?> GetCartAsync(string userId);
         Task<bool> ClearCartAsync();
+        Task<bool> RemoveCartItemsAsync(IEnumerable<int> cartDetailsIds);
     }
 }
 

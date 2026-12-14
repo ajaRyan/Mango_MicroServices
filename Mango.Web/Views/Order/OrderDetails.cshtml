@@ -15,7 +15,15 @@
 		<div class="shop-card">
 			<div class="shop-card-header">
 				<h2 style="font-size: 1.125rem; margin: 0;">Customer &amp; Payment Info</h2>
-				<span class="shop-badge shop-badge-info">@Model.Status</span>
+				@{
+					var isUnpaid = string.Equals(Model.Status, SD.Status_Pending, StringComparison.OrdinalIgnoreCase);
+					var badgeClass = isUnpaid ? "shop-badge-warning"
+						: string.Equals(Model.Status, SD.Status_Approved, StringComparison.OrdinalIgnoreCase) || string.Equals(Model.Status, SD.Status_Completed, StringComparison.OrdinalIgnoreCase) ? "shop-badge-success"
+						: string.Equals(Model.Status, SD.Status_Cancelled, StringComparison.OrdinalIgnoreCase) || string.Equals(Model.Status, SD.Status_Refund, StringComparison.OrdinalIgnoreCase) ? "shop-badge-danger"
+						: "shop-badge-info";
+					var statusLabel = isUnpaid ? "Unpaid" : Model.Status;
+				}
+				<span class="shop-badge @badgeClass">@statusLabel</span>
 			</div>
 			<div class="shop-card-body d-flex flex-column gap-3">
 				<div class="shop-field">
@@ -49,7 +57,7 @@
 
 				<div class="shop-field">
 					<label asp-for="@Model.Status" class="shop-label">Order Status</label>
-					<input asp-for="@Model.Status" readonly class="shop-input" />
+					<input value="@statusLabel" readonly class="shop-input" />
 				</div>
 			</div>
 		</div>
@@ -78,6 +86,23 @@
 					<span>TOTAL</span>
 					<span class="tabular-nums">@Model.OrderTotal.ToString("c", CultureInfo.GetCultureInfo("id-ID"))</span>
 				</div>
+
+				@if (isUnpaid)
+				{
+					<div class="shop-alert shop-alert-info mt-2">
+						<i class="bi bi-credit-card-2-front" aria-hidden="true"></i>
+						<span>This order is unpaid. Complete payment via Stripe Checkout to confirm your order.</span>
+					</div>
+					<div class="d-flex flex-column gap-2 mt-1">
+						<button asp-action="PayOrder" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-primary btn-block">
+							<i class="bi bi-credit-card" aria-hidden="true"></i>
+							<span>Pay Now</span>
+						</button>
+						<button asp-action="CancelUnpaidOrder" asp-route-id="@Model.OrderHeaderId" type="submit" class="btn btn-danger-outline btn-block">
+							<span>Cancel Order</span>
+						</button>
+					</div>
+				}
 
 				@if (User.IsInRole(SD.RoleAdmin))
 				{

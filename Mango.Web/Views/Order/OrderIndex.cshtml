@@ -1,10 +1,10 @@
 ﻿@{
 	ViewData["Title"] = "Orders";
 	var status = Context.Request.Query["status"];
+	var unpaid = status == "unpaid" || status == "pending" ? "active" : string.Empty;
 	var approve = status == "approved" ? "active" : string.Empty;
 	var inProccess = status == "inProccess" ? "active" : string.Empty;
 	var cancelled = status == "cancelled" ? "active" : string.Empty;
-	var pending = status == "pending" ? "active" : string.Empty;
 	var completed = status == "completed" ? "active" : string.Empty;
 	var all = string.IsNullOrEmpty(status) || status == "all" ? "active" : string.Empty;
 }
@@ -13,11 +13,11 @@
 	<div class="shop-card-header">
 		<h1 class="section-heading" style="font-size: 1.5rem;">ORDER LIST</h1>
 		<div class="filter-pills" role="navigation" aria-label="Order status filters">
+			<a class="filter-pill @unpaid" asp-controller="Order" asp-action="OrderIndex" asp-route-status="unpaid">Unpaid</a>
 			<a class="filter-pill @approve" asp-controller="Order" asp-action="OrderIndex" asp-route-status="approved">Approved</a>
 			<a class="filter-pill @inProccess" asp-controller="Order" asp-action="OrderIndex" asp-route-status="inProccess">In Process</a>
-			<a class="filter-pill @cancelled" asp-controller="Order" asp-action="OrderIndex" asp-route-status="cancelled">Cancelled</a>
-			<a class="filter-pill @pending" asp-controller="Order" asp-action="OrderIndex" asp-route-status="pending">Pending</a>
 			<a class="filter-pill @completed" asp-controller="Order" asp-action="OrderIndex" asp-route-status="completed">Completed</a>
+			<a class="filter-pill @cancelled" asp-controller="Order" asp-action="OrderIndex" asp-route-status="cancelled">Cancelled</a>
 			<a class="filter-pill @all" asp-controller="Order" asp-action="OrderIndex" asp-route-status="all">All</a>
 		</div>
 	</div>

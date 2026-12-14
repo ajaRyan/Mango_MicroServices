@@ -26,6 +26,10 @@
 	<input type="hidden" asp-for="CartHeader.CouponCode" />
 	<input type="hidden" asp-for="CartHeader.CartTotal" />
 	<input type="hidden" asp-for="CartHeader.Discount" />
+	@foreach (var item in Model.CartDetails ?? Enumerable.Empty<CartDetailsDto>())
+	{
+		<input type="hidden" name="selectedIds" value="@item.CartDetailsId" />
+	}
 
 	<div class="split-layout">
 		<div class="shop-card">
@@ -64,7 +68,7 @@
 						<li>Fill in your <strong>Name</strong>, <strong>Email</strong>, and <strong>Phone</strong> above, then click <strong>Place Order</strong>.</li>
 						<li>On the Stripe Checkout page, enter test card <code class="tabular-nums">4242 4242 4242 4242</code>, any future expiry (e.g. <code class="tabular-nums">12/30</code>), and any 3-digit CVC (e.g. <code class="tabular-nums">123</code>).</li>
 						<li>Click <strong>Pay</strong> to complete checkout and view your confirmed Order ID.</li>
-						<li>To test a declined card, use <code class="tabular-nums">4000 0000 0000 0002</code> — your cart items will stay saved so you can try again.</li>
+						<li>To test a declined card, use <code class="tabular-nums">4000 0000 0000 0002</code> — if payment is declined or skipped, your order is saved under <strong>Manage Order &rarr; Unpaid</strong> so you can retry payment anytime.</li>
 					</ol>
 				</div>
 			</div>
